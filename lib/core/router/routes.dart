@@ -2,8 +2,22 @@ class Routes {
   static const splash = '/splash';
   static const configMissing = '/config-missing';
   static const devTheme = '/dev/theme';
+  static const auth = '/auth';
+
+  // Parent routes
+  static const parentHome = '/parent/home';
+  static const parentApps = '/parent/apps';
+  static const parentLocation = '/parent/location';
+  static const parentChat = '/parent/chat';
+  static const parentSettings = '/parent/settings';
+
+  // Child routes
+  static const childHome = '/child/home';
+  static const childChat = '/child/chat';
+  static const childSettings = '/child/settings';
 
   static const splashName = 'splash';
   static const configMissingName = 'config-missing';
   static const devThemeName = 'dev-theme';
+  static const authName = 'auth';
 }

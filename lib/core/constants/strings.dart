@@ -1,5 +1,6 @@
 class Strings {
   static const appName = 'SafeScreen';
+  static const appTagline = 'Keep your loved ones safe';
 
   static const configTitle = 'Missing configuration';
   static const configBody =
@@ -13,6 +14,7 @@ class Strings {
   static const offlineError = 'No connection. Check your internet and retry.';
   static const retry = 'Try again';
   static const back = 'Back';
+  static const signOut = 'Sign out';
   static const unread = 'unread messages';
 
   static const updatedJustNow = 'Updated just now';
@@ -41,6 +43,49 @@ class Strings {
   static const navChat = 'Chat';
   static const navSettings = 'Settings';
 
+  // Auth strings
+  static const tabSignUp = 'Sign up';
+  static const tabLogIn = 'Log in';
+  static const labelFullName = 'Full name';
+  static const labelEmail = 'Email';
+  static const labelPassword = 'Password';
+  static const hintFullName = 'Enter your full name';
+  static const hintEmail = 'name@example.com';
+  static const hintPassword = 'At least 8 characters';
+  static const btnSignUp = 'Create account';
+  static const btnLogIn = 'Log in';
+  static const btnBackToLogin = 'Back to log in';
+
+  static const roleParent = 'Parent';
+  static const roleParentDesc = 'Monitor and set daily limits';
+  static const roleChild = 'Child';
+  static const roleChildDesc = 'Share usage with your parent';
+
+  static const checkEmailTitle = 'Check your email';
+  static const checkEmailBody =
+      'We sent a confirmation link to your email address. Please open it to verify your account and then log in.';
+
+  // Validation errors
+  static const valEmailRequired = 'Email is required';
+  static const valEmailInvalid = 'Enter a valid email address';
+  static const valPasswordRequired = 'Password is required';
+  static const valPasswordTooShort = 'Password must be at least 8 characters';
+  static const valNameRequired = 'Full name is required';
+  static const valNameLength = 'Name must be between 2 and 60 characters';
+  static const valRoleRequired = 'Please select a role (Parent or Child)';
+
+  // Auth mapping errors
+  static const authErrorWrongCredentials = 'Invalid email or password';
+  static const authErrorEmailExists =
+      'An account with this email already exists';
+  static const authErrorWeakPassword = 'Password is too weak';
+  static const authErrorTooManyAttempts =
+      'Too many attempts. Please try again later';
+
+  // Shell / placeholder strings
+  static const sectionNotAvailableYet = 'This section is not available yet';
+
+  // Dev strings
   static const devPreviewButton = 'Theme preview';
   static const devTitle = 'Theme preview';
   static const devColors = 'Colors';

@@ -13,9 +13,13 @@ class AppField extends StatelessWidget {
     this.errorText,
     this.obscure = false,
     this.keyboardType,
+    this.textInputAction,
     this.onChanged,
+    this.onSubmitted,
     this.focusNode,
     this.maxLength,
+    this.suffixIcon,
+    this.autofillHints,
   });
 
   final String label;
@@ -24,9 +28,13 @@ class AppField extends StatelessWidget {
   final String? errorText;
   final bool obscure;
   final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
   final int? maxLength;
+  final Widget? suffixIcon;
+  final Iterable<String>? autofillHints;
 
   OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadius.input),
@@ -45,8 +53,11 @@ class AppField extends StatelessWidget {
           focusNode: focusNode,
           obscureText: obscure,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
           onChanged: onChanged,
+          onSubmitted: onSubmitted,
           maxLength: maxLength,
+          autofillHints: autofillHints,
           style: AppText.body,
           cursorColor: AppColors.primary,
           decoration: InputDecoration(
@@ -58,6 +69,7 @@ class AppField extends StatelessWidget {
             errorStyle: AppText.caption.copyWith(color: AppColors.danger),
             filled: true,
             fillColor: AppColors.surface,
+            suffixIcon: suffixIcon,
             constraints: const BoxConstraints(minHeight: AppSize.inputH),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpace.s16,
