@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SafeScreen
 
 SafeScreen is an Android parental supervision app built with Flutter. One app is installed on two phones, and the role chosen at sign up (parent or child) decides which mode it opens in. It is a consent-based family tool: the child is always told what is shared and always sees that monitoring is active.
@@ -86,3 +87,6 @@ Information Technology University, Lahore
 - Ahmad Bin Farooq, BSCS25011
 - Zaid Hassan, BSCS25095
 - Aryan Asif, BSCS25032
+=======
+# Parent-Supervision-App
+>>>>>>> 996842648feccb760cac5c5f832a4373f9b5d0e6
