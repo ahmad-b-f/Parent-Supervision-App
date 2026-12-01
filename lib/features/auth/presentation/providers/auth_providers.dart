@@ -73,10 +73,7 @@ class AuthController extends Notifier<AuthControllerState> {
     return const AuthControllerState();
   }
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final repo = ref.read(authRepositoryProvider);

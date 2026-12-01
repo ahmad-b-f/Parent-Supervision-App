@@ -293,7 +293,7 @@ android/
 │   └── src/main/
 │       ├── AndroidManifest.xml                [M0 to M9] permissions only when a module needs them
 │       ├── kotlin/com/safescreen/safescreen/
-│       │   └── MainActivity.kt                [M7] handles the "Ask for more time" deep link to chat
+│       │   └── MainActivity.kt                [M2, M7] app settings channel [M2], lock deep link [M7]
 │       └── res/
 │           ├── drawable/ic_stat_safescreen.xml [M3] small notification icon
 │           ├── values/colors.xml               [M3] notification color (primary teal)
@@ -335,15 +335,20 @@ The FCM service account and any service role key live in Supabase function secre
 test/
 ├── core/
 │   ├── time_format_test.dart                  [M0]
-│   └── validators_test.dart                   [M1]
+│   ├── validators_test.dart                   [M1]
+│   ├── profile_test.dart                      [M1]
+│   └── redirect_test.dart                     [M1, M2]
 ├── features/
-│   ├── pairing/code_format_test.dart          [M2]
+│   ├── pairing/
+│   │   ├── code_format_test.dart              [M2]
+│   │   └── pairing_repository_test.dart       [M2]
 │   ├── monitoring/usage_calc_test.dart        [M3]
 │   ├── apps_limits/limit_rules_test.dart      [M6]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
     ├── shared_widgets_test.dart               [M0] tokens, font scale 1.3
-    └── auth_form_test.dart                    [M1]
+    ├── auth_form_test.dart                    [M1]
+    └── child_enter_code_test.dart             [M2]
 ```
 
 ## 7. `docs/`

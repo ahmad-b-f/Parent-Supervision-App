@@ -85,6 +85,64 @@ class Strings {
   // Shell / placeholder strings
   static const sectionNotAvailableYet = 'This section is not available yet';
 
+  // Pairing strings
+  static const pairParentTitle = 'Add child';
+  static const pairParentSubtitle =
+      'Show this code or QR on the child device to link accounts.';
+  static String pairExpiresIn(String mmss) => 'Expires in $mmss';
+  static const pairExpiredTitle = 'Code expired';
+  static const pairExpiredBody =
+      'This pairing code has expired. Generate a new one to continue.';
+  static const pairGenerateNew = 'Generate new code';
+
+  static const pairChildTitle = 'Link with your parent';
+  static const pairChildSubtitle =
+      'Enter the 6-character code from your parent\'s phone or scan their QR code.';
+  static const pairCodeLabel = 'Pairing code';
+  static const pairCodeHint = 'ABCDEF';
+  static const pairLinkButton = 'Link';
+  static const pairScanQrButton = 'Scan QR code';
+  static const pairCodeInvalidInput = 'Enter the 6-character code';
+
+  static const qrScanTitle = 'Scan QR code';
+  static const qrScanHint =
+      'Point the camera at the QR code on the parent device.';
+  static const qrScanInvalid = 'Not a valid SafeScreen QR code.';
+  static const qrPermissionTitle = 'Camera access needed';
+  static const qrPermissionBody =
+      'Allow camera permission in app settings to scan the pairing QR code.';
+  static const qrOpenSettings = 'Open app settings';
+  static const qrCameraError =
+      'Could not start the camera. Try entering the code instead.';
+
+  static String linkedWith(String name) => 'Linked with $name';
+  static const linkedSubtitle = 'These two devices are now connected.';
+  static const btnContinue = 'Continue';
+
+  static const parentEmptyTitle = 'No linked children yet';
+  static const parentEmptyBody =
+      'Add your child\'s phone to view screen time and set limits.';
+  static const parentAddChild = 'Add child';
+  static const parentAddAnotherChild = 'Add another child';
+  static const parentLinkedChildren = 'Linked children';
+  static const childHomeSubtitle =
+      'This phone is linked and ready for supervision setup.';
+
+  // Pairing errors
+  static const pairErrorInvalid =
+      'That code is not valid. Check it and try again.';
+  static const pairErrorExpired =
+      'That code has expired. Ask your parent for a new one.';
+  static const pairErrorUsed = 'That code has already been used.';
+  static const pairErrorAlreadyLinked =
+      'This account is already linked to a parent.';
+  static const pairErrorTooManyAttempts =
+      'Too many attempts. Please wait and try again.';
+  static const pairErrorNotChild =
+      'Only a child account can claim a pairing code.';
+  static const pairErrorNotParent =
+      'Only a parent account can create a pairing code.';
+
   // Dev strings
   static const devPreviewButton = 'Theme preview';
   static const devTitle = 'Theme preview';

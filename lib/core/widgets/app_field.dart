@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_space.dart';
@@ -20,6 +21,10 @@ class AppField extends StatelessWidget {
     this.maxLength,
     this.suffixIcon,
     this.autofillHints,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
+    this.textAlign = TextAlign.start,
+    this.textStyle,
   });
 
   final String label;
@@ -35,6 +40,10 @@ class AppField extends StatelessWidget {
   final int? maxLength;
   final Widget? suffixIcon;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextCapitalization textCapitalization;
+  final TextAlign textAlign;
+  final TextStyle? textStyle;
 
   OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadius.input),
@@ -58,13 +67,18 @@ class AppField extends StatelessWidget {
           onSubmitted: onSubmitted,
           maxLength: maxLength,
           autofillHints: autofillHints,
-          style: AppText.body,
+          inputFormatters: inputFormatters,
+          textCapitalization: textCapitalization,
+          textAlign: textAlign,
+          style: textStyle ?? AppText.body,
           cursorColor: AppColors.primary,
           decoration: InputDecoration(
             isDense: true,
             counterText: '',
             hintText: hint,
-            hintStyle: AppText.body.copyWith(color: AppColors.muted),
+            hintStyle: (textStyle ?? AppText.body).copyWith(
+              color: AppColors.muted,
+            ),
             errorText: errorText,
             errorStyle: AppText.caption.copyWith(color: AppColors.danger),
             filled: true,

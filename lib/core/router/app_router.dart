@@ -9,6 +9,14 @@ import '../../features/auth/domain/user_role.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/dashboard/presentation/screens/child_home_screen.dart';
+import '../../features/dashboard/presentation/screens/parent_home_screen.dart';
+import '../../features/pairing/data/models/link.dart';
+import '../../features/pairing/presentation/providers/pairing_providers.dart';
+import '../../features/pairing/presentation/screens/child_enter_code_screen.dart';
+import '../../features/pairing/presentation/screens/linked_screen.dart';
+import '../../features/pairing/presentation/screens/parent_pairing_screen.dart';
+import '../../features/pairing/presentation/screens/qr_scan_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../constants/env.dart';
 import '../constants/strings.dart';
@@ -20,69 +28,74 @@ import 'parent_shell.dart';
 import 'routes.dart';
 
 /// Pure redirect logic.
-/// [isConfigured]: whether environment keys are present
-/// [session]: current auth session (or null)
-/// [profileAsync]: async state of the user's profile
-/// [location]: current matched route path
 String? computeRedirect({
   required bool isConfigured,
   required Session? session,
   required AsyncValue<Profile?> profileAsync,
+  required AsyncValue<List<Link>> linksAsync,
   required String location,
 }) {
-  // 1. Not configured
   if (!isConfigured) {
     if (location == Routes.configMissing) return null;
     return Routes.configMissing;
   }
 
-  // Debug theme preview bypass
   if (kDebugMode && location == Routes.devTheme) {
     return null;
   }
 
-  // 2. No session (not logged in)
   if (session == null) {
     if (location == Routes.auth) return null;
     return Routes.auth;
   }
 
-  // 3. Session exists but profile is still loading
-  if (profileAsync.isLoading) {
-    if (location == Routes.splash) return null;
-    return Routes.splash;
-  }
-
-  // If profile has error, keep on splash where retry/sign out is displayed
-  if (profileAsync.hasError) {
+  if (profileAsync.isLoading || profileAsync.hasError) {
     if (location == Routes.splash) return null;
     return Routes.splash;
   }
 
   final profile = profileAsync.asData?.value;
   if (profile == null) {
-    // Session exists but no profile yet (or still null)
     if (location == Routes.splash) return null;
     return Routes.splash;
   }
 
+  if (linksAsync.isLoading || linksAsync.hasError) {
+    if (location == Routes.linked || location == Routes.splash) return null;
+    return Routes.splash;
+  }
+
+  final hasLink = (linksAsync.asData?.value ?? const []).isNotEmpty;
   final role = profile.role;
 
-  // 4. Role-based routing
   if (role == UserRole.parent) {
-    // Parent on splash, auth, or attempting child route
     if (location == Routes.splash ||
         location == Routes.auth ||
         location.startsWith('/child')) {
       return Routes.parentHome;
     }
-  } else if (role == UserRole.child) {
-    // Child on splash, auth, or attempting parent route
-    if (location == Routes.splash ||
-        location == Routes.auth ||
-        location.startsWith('/parent')) {
-      return Routes.childHome;
+    return null;
+  }
+
+  // Child role
+  if (location.startsWith('/parent')) {
+    return hasLink ? Routes.childHome : Routes.childPair;
+  }
+
+  if (!hasLink) {
+    if (location == Routes.childPair ||
+        location == Routes.childScan ||
+        location == Routes.linked) {
+      return null;
     }
+    return Routes.childPair;
+  }
+
+  if (location == Routes.splash ||
+      location == Routes.auth ||
+      location == Routes.childPair ||
+      location == Routes.childScan) {
+    return Routes.childHome;
   }
 
   return null;
@@ -100,21 +113,21 @@ Widget _placeholderTab(IconData icon, String title) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(currentSessionProvider);
-  final profileAsync = ref.watch(profileProvider);
-
-  // Helper notifier to refresh GoRouter on auth/profile changes
   final listenable = ValueNotifier<int>(0);
+  ref.onDispose(listenable.dispose);
+
   ref.listen(currentSessionProvider, (_, _) => listenable.value++);
   ref.listen(profileProvider, (_, _) => listenable.value++);
+  ref.listen(linksProvider, (_, _) => listenable.value++);
 
   return GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: listenable,
     redirect: (context, state) => computeRedirect(
       isConfigured: Env.isConfigured,
-      session: session,
-      profileAsync: profileAsync,
+      session: ref.read(currentSessionProvider),
+      profileAsync: ref.read(profileProvider),
+      linksAsync: ref.read(linksProvider),
       location: state.matchedLocation,
     ),
     routes: [
@@ -133,6 +146,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: Routes.authName,
         builder: (context, state) => const AuthScreen(),
       ),
+      GoRoute(
+        path: Routes.parentPair,
+        builder: (context, state) => const ParentPairingScreen(),
+      ),
+      GoRoute(
+        path: Routes.childPair,
+        builder: (context, state) => const ChildEnterCodeScreen(),
+      ),
+      GoRoute(
+        path: Routes.childScan,
+        builder: (context, state) => const QrScanScreen(),
+      ),
+      GoRoute(
+        path: Routes.linked,
+        builder: (context, state) =>
+            LinkedScreen(name: state.uri.queryParameters['name'] ?? ''),
+      ),
       if (kDebugMode)
         GoRoute(
           path: Routes.devTheme,
@@ -149,8 +179,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.parentHome,
-                builder: (context, state) =>
-                    _placeholderTab(Icons.home_outlined, Strings.navHome),
+                builder: (context, state) => const ParentHomeScreen(),
               ),
             ],
           ),
@@ -203,8 +232,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.childHome,
-                builder: (context, state) =>
-                    _placeholderTab(Icons.home_outlined, Strings.navHome),
+                builder: (context, state) => const ChildHomeScreen(),
               ),
             ],
           ),

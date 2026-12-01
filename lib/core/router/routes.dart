@@ -4,6 +4,15 @@ class Routes {
   static const devTheme = '/dev/theme';
   static const auth = '/auth';
 
+  // Pairing routes
+  static const parentPair = '/parent/pair';
+  static const childPair = '/child/pair';
+  static const childScan = '/child/pair/scan';
+  static const linked = '/linked';
+
+  static String linkedPath(String name) =>
+      Uri(path: linked, queryParameters: {'name': name}).toString();
+
   // Parent routes
   static const parentHome = '/parent/home';
   static const parentApps = '/parent/apps';

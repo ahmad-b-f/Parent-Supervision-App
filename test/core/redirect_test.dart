@@ -4,6 +4,7 @@ import 'package:safescreen/core/router/app_router.dart';
 import 'package:safescreen/core/router/routes.dart';
 import 'package:safescreen/features/auth/data/models/profile.dart';
 import 'package:safescreen/features/auth/domain/user_role.dart';
+import 'package:safescreen/features/pairing/data/models/link.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -34,79 +35,143 @@ void main() {
       createdAt: DateTime.now(),
     );
 
-    test('1. Not configured redirects to /config-missing', () {
-      final res = computeRedirect(
-        isConfigured: false,
-        session: null,
-        profileAsync: const AsyncValue.data(null),
-        location: Routes.splash,
-      );
-      expect(res, Routes.configMissing);
+    final sampleLink = Link(
+      id: 'link-1',
+      parentId: 'parent-1',
+      childId: 'user-123',
+      parentName: 'Parent User',
+      childName: 'Child User',
+      createdAt: DateTime.now(),
+    );
 
-      // Already on config missing returns null
-      final res2 = computeRedirect(
-        isConfigured: false,
-        session: null,
-        profileAsync: const AsyncValue.data(null),
-        location: Routes.configMissing,
+    const noLinks = AsyncValue<List<Link>>.data([]);
+    final hasLinks = AsyncValue<List<Link>>.data([sampleLink]);
+
+    test('1. Not configured redirects to /config-missing', () {
+      expect(
+        computeRedirect(
+          isConfigured: false,
+          session: null,
+          profileAsync: const AsyncValue.data(null),
+          linksAsync: noLinks,
+          location: Routes.splash,
+        ),
+        Routes.configMissing,
       );
-      expect(res2, isNull);
+
+      expect(
+        computeRedirect(
+          isConfigured: false,
+          session: null,
+          profileAsync: const AsyncValue.data(null),
+          linksAsync: noLinks,
+          location: Routes.configMissing,
+        ),
+        isNull,
+      );
     });
 
     test('2. No session redirects to /auth', () {
-      final res = computeRedirect(
-        isConfigured: true,
-        session: null,
-        profileAsync: const AsyncValue.data(null),
-        location: Routes.splash,
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: null,
+          profileAsync: const AsyncValue.data(null),
+          linksAsync: noLinks,
+          location: Routes.splash,
+        ),
+        Routes.auth,
       );
-      expect(res, Routes.auth);
 
-      // Already on /auth returns null
-      final res2 = computeRedirect(
-        isConfigured: true,
-        session: null,
-        profileAsync: const AsyncValue.data(null),
-        location: Routes.auth,
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: null,
+          profileAsync: const AsyncValue.data(null),
+          linksAsync: noLinks,
+          location: Routes.auth,
+        ),
+        isNull,
       );
-      expect(res2, isNull);
     });
 
-    test('3. Session exists but profile is loading redirects to /splash', () {
-      final res = computeRedirect(
-        isConfigured: true,
-        session: mockSession,
-        profileAsync: const AsyncValue.loading(),
-        location: Routes.auth,
+    test('3. Session exists but profile or links loading stays on /splash', () {
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: const AsyncValue.loading(),
+          linksAsync: noLinks,
+          location: Routes.auth,
+        ),
+        Routes.splash,
       );
-      expect(res, Routes.splash);
 
-      final res2 = computeRedirect(
-        isConfigured: true,
-        session: mockSession,
-        profileAsync: const AsyncValue.loading(),
-        location: Routes.splash,
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(childProfile),
+          linksAsync: const AsyncValue.loading(),
+          location: Routes.auth,
+        ),
+        Routes.splash,
       );
-      expect(res2, isNull);
+
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(childProfile),
+          linksAsync: const AsyncValue.loading(),
+          location: Routes.splash,
+        ),
+        isNull,
+      );
+
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(childProfile),
+          linksAsync: const AsyncValue.loading(),
+          location: Routes.linked,
+        ),
+        isNull,
+      );
     });
 
-    test('3b. Session exists but profile errored stays on /splash', () {
-      final res = computeRedirect(
-        isConfigured: true,
-        session: mockSession,
-        profileAsync: AsyncValue.error('Network error', StackTrace.empty),
-        location: Routes.auth,
+    test('3b. Profile or links errored stays on /splash', () {
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.error('err', StackTrace.empty),
+          linksAsync: noLinks,
+          location: Routes.auth,
+        ),
+        Routes.splash,
       );
-      expect(res, Routes.splash);
-    });
 
-    test('4. Parent user role redirects', () {
-      // Parent on /splash or /auth redirects to /parent/home
       expect(
         computeRedirect(
           isConfigured: true,
           session: mockSession,
           profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: AsyncValue.error('err', StackTrace.empty),
+          location: Routes.auth,
+        ),
+        Routes.splash,
+      );
+    });
+
+    test('4. Parent user role redirects and is unrestricted by links', () {
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: noLinks,
           location: Routes.splash,
         ),
         Routes.parentHome,
@@ -117,95 +182,140 @@ void main() {
           isConfigured: true,
           session: mockSession,
           profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: noLinks,
           location: Routes.auth,
         ),
         Routes.parentHome,
       );
 
-      // Parent navigating within parent routes is allowed
       expect(
         computeRedirect(
           isConfigured: true,
           session: mockSession,
           profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: noLinks,
+          location: Routes.parentPair,
+        ),
+        isNull,
+      );
+
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: hasLinks,
           location: Routes.parentApps,
         ),
         isNull,
       );
 
-      // Parent attempting to navigate to child route redirects to /parent/home
       expect(
         computeRedirect(
           isConfigured: true,
           session: mockSession,
           profileAsync: AsyncValue.data(parentProfile),
+          linksAsync: hasLinks,
           location: Routes.childHome,
         ),
         Routes.parentHome,
       );
+
       expect(
         computeRedirect(
           isConfigured: true,
           session: mockSession,
           profileAsync: AsyncValue.data(parentProfile),
-          location: Routes.childSettings,
+          linksAsync: noLinks,
+          location: Routes.childPair,
         ),
         Routes.parentHome,
       );
     });
 
-    test('5. Child user role redirects', () {
-      // Child on /splash or /auth redirects to /child/home
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          location: Routes.splash,
-        ),
-        Routes.childHome,
-      );
+    test(
+      '5. Unlinked child goes to /child/pair and cannot open shell tabs',
+      () {
+        for (final loc in [
+          Routes.splash,
+          Routes.auth,
+          Routes.childHome,
+          Routes.childChat,
+          Routes.childSettings,
+          Routes.parentHome,
+        ]) {
+          expect(
+            computeRedirect(
+              isConfigured: true,
+              session: mockSession,
+              profileAsync: AsyncValue.data(childProfile),
+              linksAsync: noLinks,
+              location: loc,
+            ),
+            Routes.childPair,
+          );
+        }
 
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          location: Routes.auth,
-        ),
-        Routes.childHome,
-      );
+        for (final allowed in [
+          Routes.childPair,
+          Routes.childScan,
+          Routes.linked,
+        ]) {
+          expect(
+            computeRedirect(
+              isConfigured: true,
+              session: mockSession,
+              profileAsync: AsyncValue.data(childProfile),
+              linksAsync: noLinks,
+              location: allowed,
+            ),
+            isNull,
+          );
+        }
+      },
+    );
 
-      // Child navigating within child routes is allowed
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          location: Routes.childChat,
-        ),
-        isNull,
-      );
+    test(
+      '6. Linked child goes to /child/home and cannot open pairing or parent',
+      () {
+        for (final loc in [
+          Routes.splash,
+          Routes.auth,
+          Routes.childPair,
+          Routes.childScan,
+          Routes.parentHome,
+          Routes.parentPair,
+        ]) {
+          expect(
+            computeRedirect(
+              isConfigured: true,
+              session: mockSession,
+              profileAsync: AsyncValue.data(childProfile),
+              linksAsync: hasLinks,
+              location: loc,
+            ),
+            Routes.childHome,
+          );
+        }
 
-      // Child attempting to navigate to parent route redirects to /child/home
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          location: Routes.parentHome,
-        ),
-        Routes.childHome,
-      );
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          location: Routes.parentSettings,
-        ),
-        Routes.childHome,
-      );
-    });
+        for (final allowed in [
+          Routes.childHome,
+          Routes.childChat,
+          Routes.childSettings,
+          Routes.linked,
+        ]) {
+          expect(
+            computeRedirect(
+              isConfigured: true,
+              session: mockSession,
+              profileAsync: AsyncValue.data(childProfile),
+              linksAsync: hasLinks,
+              location: allowed,
+            ),
+            isNull,
+          );
+        }
+      },
+    );
   });
 }

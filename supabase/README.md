@@ -7,14 +7,24 @@ You can apply migrations using either the Supabase Dashboard or the Supabase CLI
 ### Option 1: Supabase Dashboard (SQL Editor)
 1. Open your Supabase project dashboard.
 2. In the left navigation, click on the **SQL Editor**.
-3. Open or copy the contents of `supabase/migrations/0001_profiles_and_roles.sql`.
-4. Click **Run** to execute the migration.
+3. Run the migration files in order:
+   - `supabase/migrations/0001_profiles_and_roles.sql`
+   - `supabase/migrations/0002_pairing_and_links.sql`
+4. Click **Run** to execute each migration.
 
 ### Option 2: Supabase CLI
 If using the Supabase CLI linked to your project:
 ```bash
 supabase db push
 ```
+
+## Migrations Overview
+
+- **0001_profiles_and_roles.sql**: Creates `public.profiles`, locks down role updates via column privileges, and installs the `handle_new_user()` trigger on `auth.users`.
+- **0002_pairing_and_links.sql**: Creates `public.pairing_codes`, `public.links`, `public.pairing_attempts`, and `public.pairing_code_log`, adds linked profile read policies, enables Realtime on `links`, and defines three RPCs:
+  - `create_pairing_code()`: Parent-only RPC that clears unused codes, enforces a 10-codes/hour limit, and generates a 6-character code valid for 15 minutes using `pgcrypto`.
+  - `claim_pairing_code(p_code)`: Child-only transactional RPC that locks the code row, checks 5-attempt/15-minute rate limiting, validates code state, creates the `links` row, marks the code used, and returns `(ok, error_code, parent_id, parent_name)`.
+  - `is_parent_of(child)`: `security definer` helper used by RLS policies to check whether `auth.uid()` is linked as parent of `child`.
 
 ## Configuration & Keys
 

@@ -4,7 +4,7 @@
 |---|---|---|
 | M0 | Project setup, theme, router, shared widgets, Supabase init, README | needs device test |
 | M1 | Authentication and roles | needs device test |
-| M2 | Pairing parent and child | not started |
+| M2 | Pairing parent and child | needs device test |
 | M3 | Child permissions onboarding and background collection | not started |
 | M4 | Parent dashboard | not started |
 | M5 | Live location and map | not started |
@@ -58,3 +58,27 @@ How to test on a device:
 Known issues and notes:
 - Fonts are not committed to repo; verification used temporary stand-ins.
 - Settings screen is a placeholder to allow sign out and verify role display until M10.
+
+## M2
+
+Built:
+- Packages `qr_flutter` (`4.1.0`) and `mobile_scanner` (`7.5.0`), plus `CAMERA` permission in `AndroidManifest.xml` and `safescreen/app_settings` channel in `MainActivity.kt` to open Android App Info without extra packages.
+- Database migration `supabase/migrations/0002_pairing_and_links.sql`: `pairing_codes`, `links`, `pairing_attempts`, `pairing_code_log` tables, RLS and privilege lock-downs, linked-profile select policy on `profiles`, `is_parent_of()`, `create_pairing_code()`, `claim_pairing_code()`, and `supabase_realtime` publication for `links`. Updated `supabase/README.md`.
+- Pairing feature (`lib/features/pairing/`): `CodeFormat` (alphabet excluding `0`, `O`, `1`, `I`, normalize, validate, `safescreen://pair?code=XXXXXX` build/parse), `PairingCode`, `ClaimResult`, `Link`, `PairingRepository` / `SupabasePairingRepository` with `mapPairingError()`, `pairing_providers.dart`, `ParentPairingScreen`, `ChildEnterCodeScreen`, `QrScanScreen`, `LinkedScreen`.
+- Temporary `ParentHomeScreen` and `ChildHomeScreen` in `lib/features/dashboard/presentation/screens/` (temporary for M2, replaced in M4).
+- Router & Splash updates: `/parent/pair`, `/child/pair`, `/child/pair/scan`, `/linked`, pure `computeRedirect` updated for child link state, `routerProvider` fixed to listen instead of rebuilding `GoRouter`, `SplashScreen` handles `linksProvider` errors.
+- Tests: `test/features/pairing/code_format_test.dart`, `test/features/pairing/pairing_repository_test.dart`, extended `test/core/redirect_test.dart`, `test/widgets/child_enter_code_test.dart`.
+
+Notes and deviations:
+- `pairing_code_log` table tracks parent code generations over the past hour separately from `pairing_codes` because `create_pairing_code()` deletes older unused codes.
+- `claim_pairing_code(p_code)` returns `(ok, error_code, parent_id, parent_name)` instead of `RAISE EXCEPTION` on failures so failed attempts persist in `pairing_attempts` for the 5-per-15-min rate limit rather than rolling back.
+- Added `AppText.pairingCode` and `AppSize.qrSize`, `iconSuccess`, `skeletonWide`.
+
+How to test on a device:
+1. Run `supabase/migrations/0002_pairing_and_links.sql` in Supabase SQL Editor.
+2. Put valid keys in `env.json` and the five font files in `assets/fonts/`.
+3. Run `flutter run --dart-define-from-file=env.json` on two phones (one parent, one child).
+
+Known issues:
+- Fonts are not committed to the repo; verification used temporary stand-in files which were removed afterwards.
+- Not tested on physical devices or against a live Supabase instance yet.

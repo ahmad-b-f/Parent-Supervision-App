@@ -60,5 +60,8 @@ class AppSize {
   static const double maxContent = 600;
   static const double bubbleMaxFraction = 0.78;
   static const double swatch = 44;
+  static const double qrSize = 200;
+  static const double iconSuccess = 64;
+  static const double skeletonWide = 160;
   static const Duration anim = Duration(milliseconds: 200);
 }

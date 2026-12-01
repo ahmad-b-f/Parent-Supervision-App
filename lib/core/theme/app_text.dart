@@ -99,4 +99,12 @@ class AppText {
     height: 1.2,
     color: AppColors.surface,
   );
+  static const pairingCode = TextStyle(
+    fontFamily: _sora,
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 6,
+    height: 1.2,
+    color: AppColors.ink,
+  );
 }

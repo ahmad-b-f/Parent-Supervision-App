@@ -46,10 +46,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     if (errorToThrow != null) throw errorToThrow!;
   }
 
@@ -69,13 +66,8 @@ void main() {
 
   Widget createSubject() {
     return ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(fakeAuth),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: const AuthScreen(),
-      ),
+      overrides: [authRepositoryProvider.overrideWithValue(fakeAuth)],
+      child: MaterialApp(theme: AppTheme.light, home: const AuthScreen()),
     );
   }
 
@@ -85,8 +77,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('Validation messages appear on empty submission for Sign Up',
-      (tester) async {
+  testWidgets('Validation messages appear on empty submission for Sign Up', (
+    tester,
+  ) async {
     await setViewSize(tester);
     await tester.pumpWidget(createSubject());
 
@@ -101,8 +94,9 @@ void main() {
     expect(find.text(Strings.valPasswordRequired), findsOneWidget);
   });
 
-  testWidgets('Validation messages appear on empty submission for Log In',
-      (tester) async {
+  testWidgets('Validation messages appear on empty submission for Log In', (
+    tester,
+  ) async {
     await setViewSize(tester);
     await tester.pumpWidget(createSubject());
 
@@ -119,8 +113,9 @@ void main() {
     expect(find.text(Strings.valPasswordRequired), findsOneWidget);
   });
 
-  testWidgets('Role card selects and Sign up passes correct arguments',
-      (tester) async {
+  testWidgets('Role card selects and Sign up passes correct arguments', (
+    tester,
+  ) async {
     await setViewSize(tester);
     await tester.pumpWidget(createSubject());
 
@@ -169,8 +164,9 @@ void main() {
     expect(find.text(Strings.authErrorWrongCredentials), findsOneWidget);
   });
 
-  testWidgets('Check email state appears when confirmation is required',
-      (tester) async {
+  testWidgets('Check email state appears when confirmation is required', (
+    tester,
+  ) async {
     await setViewSize(tester);
     fakeAuth.signUpRequiresConfirmation = true;
 
@@ -201,6 +197,9 @@ void main() {
     await tester.tap(backBtn);
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(ElevatedButton, Strings.btnLogIn), findsOneWidget);
+    expect(
+      find.widgetWithText(ElevatedButton, Strings.btnLogIn),
+      findsOneWidget,
+    );
   });
 }
