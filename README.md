@@ -56,7 +56,7 @@ The code is organised feature first under `lib/features`, with shared theme, wid
 | M0 | Project setup, theme, router, shared widgets, Supabase init | Done, needs device test |
 | M1 | Authentication and roles | Done, needs device test |
 | M2 | Pairing parent and child | Done, needs device test |
-| M3 | Child permissions onboarding and background collection | Not started |
+| M3 | Child permissions onboarding and background collection | Done, needs device test |
 | M4 | Parent dashboard | Not started |
 | M5 | Live location and map | Not started |
 | M6 | Installed apps list and time limits | Not started |

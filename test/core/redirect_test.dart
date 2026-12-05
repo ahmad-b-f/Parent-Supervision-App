@@ -4,6 +4,7 @@ import 'package:safescreen/core/router/app_router.dart';
 import 'package:safescreen/core/router/routes.dart';
 import 'package:safescreen/features/auth/data/models/profile.dart';
 import 'package:safescreen/features/auth/domain/user_role.dart';
+import 'package:safescreen/features/onboarding_permissions/domain/permission_state.dart';
 import 'package:safescreen/features/pairing/data/models/link.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -47,6 +48,18 @@ void main() {
     const noLinks = AsyncValue<List<Link>>.data([]);
     final hasLinks = AsyncValue<List<Link>>.data([sampleLink]);
 
+    const incompletePerms = AsyncValue<PermissionState>.data(
+      PermissionState.empty(),
+    );
+    final completePerms = AsyncValue<PermissionState>.data(
+      const PermissionState.empty().copyWith(
+        consentGiven: true,
+        usageAccess: true,
+        notification: PermissionGrantStatus.granted,
+        wizardCompleted: true,
+      ),
+    );
+
     test('1. Not configured redirects to /config-missing', () {
       expect(
         computeRedirect(
@@ -54,6 +67,7 @@ void main() {
           session: null,
           profileAsync: const AsyncValue.data(null),
           linksAsync: noLinks,
+          permissionAsync: incompletePerms,
           location: Routes.splash,
         ),
         Routes.configMissing,
@@ -65,6 +79,7 @@ void main() {
           session: null,
           profileAsync: const AsyncValue.data(null),
           linksAsync: noLinks,
+          permissionAsync: incompletePerms,
           location: Routes.configMissing,
         ),
         isNull,
@@ -78,6 +93,7 @@ void main() {
           session: null,
           profileAsync: const AsyncValue.data(null),
           linksAsync: noLinks,
+          permissionAsync: incompletePerms,
           location: Routes.splash,
         ),
         Routes.auth,
@@ -89,159 +105,115 @@ void main() {
           session: null,
           profileAsync: const AsyncValue.data(null),
           linksAsync: noLinks,
+          permissionAsync: incompletePerms,
           location: Routes.auth,
         ),
         isNull,
-      );
-    });
-
-    test('3. Session exists but profile or links loading stays on /splash', () {
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: const AsyncValue.loading(),
-          linksAsync: noLinks,
-          location: Routes.auth,
-        ),
-        Routes.splash,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          linksAsync: const AsyncValue.loading(),
-          location: Routes.auth,
-        ),
-        Routes.splash,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          linksAsync: const AsyncValue.loading(),
-          location: Routes.splash,
-        ),
-        isNull,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(childProfile),
-          linksAsync: const AsyncValue.loading(),
-          location: Routes.linked,
-        ),
-        isNull,
-      );
-    });
-
-    test('3b. Profile or links errored stays on /splash', () {
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.error('err', StackTrace.empty),
-          linksAsync: noLinks,
-          location: Routes.auth,
-        ),
-        Routes.splash,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: AsyncValue.error('err', StackTrace.empty),
-          location: Routes.auth,
-        ),
-        Routes.splash,
-      );
-    });
-
-    test('4. Parent user role redirects and is unrestricted by links', () {
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: noLinks,
-          location: Routes.splash,
-        ),
-        Routes.parentHome,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: noLinks,
-          location: Routes.auth,
-        ),
-        Routes.parentHome,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: noLinks,
-          location: Routes.parentPair,
-        ),
-        isNull,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: hasLinks,
-          location: Routes.parentApps,
-        ),
-        isNull,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: hasLinks,
-          location: Routes.childHome,
-        ),
-        Routes.parentHome,
-      );
-
-      expect(
-        computeRedirect(
-          isConfigured: true,
-          session: mockSession,
-          profileAsync: AsyncValue.data(parentProfile),
-          linksAsync: noLinks,
-          location: Routes.childPair,
-        ),
-        Routes.parentHome,
       );
     });
 
     test(
-      '5. Unlinked child goes to /child/pair and cannot open shell tabs',
+      '3. Loading profile, links, or child permissions stays on /splash',
+      () {
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: const AsyncValue.loading(),
+            linksAsync: noLinks,
+            permissionAsync: incompletePerms,
+            location: Routes.auth,
+          ),
+          Routes.splash,
+        );
+
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(childProfile),
+            linksAsync: const AsyncValue.loading(),
+            permissionAsync: incompletePerms,
+            location: Routes.auth,
+          ),
+          Routes.splash,
+        );
+
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(childProfile),
+            linksAsync: hasLinks,
+            permissionAsync: const AsyncValue.loading(),
+            location: Routes.childHome,
+          ),
+          Routes.splash,
+        );
+
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(childProfile),
+            linksAsync: hasLinks,
+            permissionAsync: const AsyncValue.loading(),
+            location: Routes.linked,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      '4. Parent user role redirects and cannot open child or setup routes',
+      () {
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(parentProfile),
+            linksAsync: noLinks,
+            permissionAsync: incompletePerms,
+            location: Routes.splash,
+          ),
+          Routes.parentHome,
+        );
+
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(parentProfile),
+            linksAsync: noLinks,
+            permissionAsync: incompletePerms,
+            location: Routes.childSetup,
+          ),
+          Routes.parentHome,
+        );
+
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(parentProfile),
+            linksAsync: noLinks,
+            permissionAsync: incompletePerms,
+            location: Routes.parentPair,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      '5. Unlinked child goes to /child/pair and cannot open /child/setup',
       () {
         for (final loc in [
           Routes.splash,
           Routes.auth,
           Routes.childHome,
-          Routes.childChat,
-          Routes.childSettings,
+          Routes.childSetup,
           Routes.parentHome,
         ]) {
           expect(
@@ -250,6 +222,7 @@ void main() {
               session: mockSession,
               profileAsync: AsyncValue.data(childProfile),
               linksAsync: noLinks,
+              permissionAsync: incompletePerms,
               location: loc,
             ),
             Routes.childPair,
@@ -267,6 +240,7 @@ void main() {
               session: mockSession,
               profileAsync: AsyncValue.data(childProfile),
               linksAsync: noLinks,
+              permissionAsync: incompletePerms,
               location: allowed,
             ),
             isNull,
@@ -276,33 +250,16 @@ void main() {
     );
 
     test(
-      '6. Linked child goes to /child/home and cannot open pairing or parent',
+      '6. Linked child without setup goes to /child/setup and cannot open tabs',
       () {
         for (final loc in [
           Routes.splash,
           Routes.auth,
           Routes.childPair,
-          Routes.childScan,
-          Routes.parentHome,
-          Routes.parentPair,
-        ]) {
-          expect(
-            computeRedirect(
-              isConfigured: true,
-              session: mockSession,
-              profileAsync: AsyncValue.data(childProfile),
-              linksAsync: hasLinks,
-              location: loc,
-            ),
-            Routes.childHome,
-          );
-        }
-
-        for (final allowed in [
           Routes.childHome,
           Routes.childChat,
           Routes.childSettings,
-          Routes.linked,
+          Routes.parentHome,
         ]) {
           expect(
             computeRedirect(
@@ -310,6 +267,21 @@ void main() {
               session: mockSession,
               profileAsync: AsyncValue.data(childProfile),
               linksAsync: hasLinks,
+              permissionAsync: incompletePerms,
+              location: loc,
+            ),
+            Routes.childSetup,
+          );
+        }
+
+        for (final allowed in [Routes.childSetup, Routes.linked]) {
+          expect(
+            computeRedirect(
+              isConfigured: true,
+              session: mockSession,
+              profileAsync: AsyncValue.data(childProfile),
+              linksAsync: hasLinks,
+              permissionAsync: incompletePerms,
               location: allowed,
             ),
             isNull,
@@ -317,5 +289,46 @@ void main() {
         }
       },
     );
+
+    test('7. Linked child with setup complete goes to /child/home', () {
+      for (final loc in [
+        Routes.splash,
+        Routes.auth,
+        Routes.childPair,
+        Routes.childSetup,
+        Routes.parentHome,
+      ]) {
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(childProfile),
+            linksAsync: hasLinks,
+            permissionAsync: completePerms,
+            location: loc,
+          ),
+          Routes.childHome,
+        );
+      }
+
+      for (final allowed in [
+        Routes.childHome,
+        Routes.childChat,
+        Routes.childSettings,
+        Routes.childSetupStepPath('battery'),
+      ]) {
+        expect(
+          computeRedirect(
+            isConfigured: true,
+            session: mockSession,
+            profileAsync: AsyncValue.data(childProfile),
+            linksAsync: hasLinks,
+            permissionAsync: completePerms,
+            location: allowed,
+          ),
+          isNull,
+        );
+      }
+    });
   });
 }

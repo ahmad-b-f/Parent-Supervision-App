@@ -134,7 +134,8 @@ lib/
     │       │   ├── overlay_screen.dart
     │       │   ├── location_permission_screen.dart
     │       │   ├── notification_permission_screen.dart
-    │       │   └── battery_screen.dart
+    │       │   ├── battery_screen.dart
+    │       │   └── setup_wizard_screen.dart   [M3] wizard host & single-step repair
     │       └── widgets/permission_step.dart
     │
     ├── monitoring/                            [M3] child side collection
@@ -296,6 +297,7 @@ android/
 │       │   └── MainActivity.kt                [M2, M7] app settings channel [M2], lock deep link [M7]
 │       └── res/
 │           ├── drawable/ic_stat_safescreen.xml [M3] small notification icon
+│           ├── drawable/ic_bg_service_small.xml [M3] flutter_background_service small icon
 │           ├── values/colors.xml               [M3] notification color (primary teal)
 │           └── mipmap-*/ic_launcher.png        [M0] launcher icon from the shield logo
 ├── key.properties                             (local) signing, git-ignored
@@ -342,13 +344,19 @@ test/
 │   ├── pairing/
 │   │   ├── code_format_test.dart              [M2]
 │   │   └── pairing_repository_test.dart       [M2]
-│   ├── monitoring/usage_calc_test.dart        [M3]
+│   ├── monitoring/
+│   │   ├── usage_calc_test.dart               [M3]
+│   │   ├── sync_policy_test.dart              [M3]
+│   │   └── upload_queue_test.dart             [M3]
+│   ├── onboarding_permissions/
+│   │   └── permission_state_test.dart         [M3]
 │   ├── apps_limits/limit_rules_test.dart      [M6]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
     ├── shared_widgets_test.dart               [M0] tokens, font scale 1.3
     ├── auth_form_test.dart                    [M1]
-    └── child_enter_code_test.dart             [M2]
+    ├── child_enter_code_test.dart             [M2]
+    └── permission_wizard_test.dart            [M3]
 ```
 
 ## 7. `docs/`
@@ -396,7 +404,7 @@ Add a package only in the module that needs it.
 |---|---|
 | M0 | `flutter_riverpod`, `go_router`, `supabase_flutter`, `shared_preferences`, `intl`, dev: `flutter_lints` |
 | M2 | `qr_flutter` (show QR), `mobile_scanner` (scan QR) |
-| M3 | `flutter_background_service`, the local `safescreen_native` plugin |
+| M3 | `flutter_background_service`, `permission_handler`, the local `safescreen_native` plugin |
 | M4 | `fl_chart` |
 | M5 | `geolocator`, `google_maps_flutter` |
 | M9 | `firebase_core`, `firebase_messaging` |

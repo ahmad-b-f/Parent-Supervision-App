@@ -143,6 +143,83 @@ class Strings {
   static const pairErrorNotParent =
       'Only a parent account can create a pairing code.';
 
+  // Permission onboarding strings
+  static String stepOf(int step, int total) => 'Step $step of $total';
+  static const notNow = 'Not now';
+  static const openAppSettings = 'Open app settings';
+  static const permissionPermanentlyDenied =
+      'Permission was permanently denied. Open app settings to turn it on.';
+
+  static const consentTitle = 'Before monitoring starts';
+  static const consentSubtitle =
+      'SafeScreen only shares what you agree to. Nothing is hidden on your phone.';
+  static const consentCanSeeTitle = 'What your parent can see';
+  static const consentCanSee1 = 'Apps you use and how long you spend in each';
+  static const consentCanSee2 = 'Which app is open on your screen right now';
+  static const consentCanSee3 = 'The list of apps installed on this phone';
+  static const consentCanSee4 =
+      'Your device location (when enabled in later setup)';
+  static const consentCannotSeeTitle = 'What your parent cannot see';
+  static const consentCannotSee1 = 'Messages or chats inside other apps';
+  static const consentCannotSee2 = 'Photos, videos, or personal files';
+  static const consentCannotSee3 = 'Passwords or typed text';
+  static const consentCannotSee4 = 'Camera or microphone';
+  static const consentCannotSee5 = 'Screenshots or screen recordings';
+  static const consentAgreeButton = 'I understand and agree';
+
+  static const usageAccessTitle = 'Allow usage access';
+  static const usageAccessBody =
+      'SafeScreen needs Usage Access to count how long each app is open today and detect when a limit is reached.';
+  static const usageAccessButton = 'Open Usage Access settings';
+
+  static const overlayTitle = 'Display over other apps';
+  static const overlayBody =
+      'This lets SafeScreen show a lock screen if a daily app time limit runs out. You can turn this on later if you prefer.';
+  static const overlayButton = 'Allow display over apps';
+
+  static const locationTitle = 'Allow location access';
+  static const locationWhenInUseBody =
+      'First, allow SafeScreen to access your location while using the app so your parent can check where your phone is.';
+  static const locationWhenInUseButton = 'Allow while using app';
+  static const locationAlwaysBody =
+      'Next, choose "Allow all the time" in system settings so your parent can see your location even when the screen is off.';
+  static const locationAlwaysButton = 'Allow all the time';
+
+  static const notificationTitle = 'Allow notifications';
+  static const notificationBody =
+      'SafeScreen must show a persistent notification whenever monitoring is active, and notify you when your parent sends a message.';
+  static const notificationButton = 'Allow notifications';
+
+  static const batteryTitle = 'Keep monitoring reliable';
+  static const batteryBody =
+      'Allow SafeScreen to run without battery restrictions so Android does not stop monitoring in the background.';
+  static const batteryAutostartNote =
+      'On Xiaomi, Oppo, Vivo, and similar phones, also turn on Autostart for SafeScreen in phone settings so monitoring restarts after reboot.';
+  static const batteryButton = 'Allow unrestricted battery';
+
+  // Monitoring & service strings
+  static const serviceChannelName = 'SafeScreen Monitoring';
+  static const serviceChannelDesc =
+      'Shows when parental monitoring is active on this device.';
+  static const serviceNotifTitle = 'SafeScreen is active';
+  static const serviceNotifBody = 'Your parent can see your app usage.';
+
+  static const monitoringTitle = 'Monitoring';
+  static const monitoringActive = 'Active';
+  static const monitoringStopped = 'Stopped';
+  static const monitoringStart = 'Start monitoring';
+  static const monitoringNeverSynced = 'Not synced yet';
+  static const todaysScreenTime = 'Today\'s screen time';
+  static const mostUsedToday = 'Most used today';
+  static const noUsageRecorded = 'No app usage recorded yet today.';
+  static const setupIncompleteTitle = 'Setup incomplete';
+  static String setupIncompleteBody(String missing) =>
+      'Optional setup remaining: $missing';
+  static const fixNow = 'Fix';
+  static const missingOverlay = 'Display over apps';
+  static const missingLocation = 'Background location';
+  static const missingBattery = 'Battery exemption';
+
   // Dev strings
   static const devPreviewButton = 'Theme preview';
   static const devTitle = 'Theme preview';

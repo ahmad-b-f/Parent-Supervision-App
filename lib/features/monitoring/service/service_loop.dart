@@ -1,0 +1,281 @@
+import 'dart:async';
+
+import 'package:safescreen_native/safescreen_native.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/utils/date_utils.dart';
+import '../data/device_status_repository.dart';
+import '../data/installed_apps_repository.dart';
+import '../data/upload_queue.dart';
+import '../data/usage_repository.dart';
+import '../domain/sync_policy.dart';
+import '../domain/usage_calc.dart';
+
+const monitoringEnabledKey = 'monitoring_enabled_v1';
+const monitoringChildIdKey = 'monitoring_child_id_v1';
+const lastSyncAtKey = 'monitoring_last_sync_at_v1';
+const lastAppsSyncAtKey = 'monitoring_last_apps_sync_at_v1';
+const lastAppsCountKey = 'monitoring_last_apps_count_v1';
+
+class ServiceLoop {
+  ServiceLoop({
+    required NativeApi nativeApi,
+    required SharedPreferences prefs,
+    SupabaseClient? supabase,
+  }) : _native = nativeApi,
+       _prefs = prefs,
+       _client = supabase,
+       _queue = UploadQueue(PrefsKeyValueStore(prefs));
+
+  final NativeApi _native;
+  final SharedPreferences _prefs;
+  final SupabaseClient? _client;
+  final UploadQueue _queue;
+
+  Timer? _fastTimer;
+  Timer? _syncTimer;
+  bool _syncing = false;
+  String? _lastDay;
+  Map<String, AppUsageStat> _lastUploadedUsage = {};
+  String? _lastFgPkg;
+  DateTime? _lastFgSince;
+
+  void start() {
+    stop();
+    _fastTimer = Timer.periodic(
+      SyncPolicy.fastLoopInterval,
+      (_) => _runFastTick(),
+    );
+    _syncTimer = Timer.periodic(
+      SyncPolicy.syncLoopInterval,
+      (_) => _runSyncTick(),
+    );
+    _runSyncTick();
+  }
+
+  void stop() {
+    _fastTimer?.cancel();
+    _fastTimer = null;
+    _syncTimer?.cancel();
+    _syncTimer = null;
+  }
+
+  Future<void> _runFastTick() async {
+    try {
+      await _native.getForegroundApp();
+    } catch (_) {}
+  }
+
+  Future<void> _runSyncTick() async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      await _prefs.reload();
+      if (!(_prefs.getBool(monitoringEnabledKey) ?? false)) return;
+
+      final childId =
+          _client?.auth.currentUser?.id ??
+          _prefs.getString(monitoringChildIdKey);
+      if (childId == null || childId.isEmpty) return;
+
+      final hasAccess = await _native.hasUsageAccess();
+      if (!hasAccess) return;
+
+      final now = DateTime.now();
+      final dayStart = startOfDay(now);
+      final dayStr = _formatDate(dayStart);
+      if (_lastDay != dayStr) {
+        _lastDay = dayStr;
+        _lastUploadedUsage = {};
+      }
+
+      String? launcherPkg;
+      try {
+        launcherPkg = await _native.getDefaultLauncher();
+      } catch (_) {}
+
+      final excluded = SyncPolicy.excludedPackages(
+        launcherPackage: launcherPkg,
+      );
+      final installedApps = await _native.getInstalledApps();
+      final nameMap = {
+        for (final app in installedApps) app.package: app.appName,
+      };
+
+      final events = await _native.getUsageEvents(
+        startMs: dayStart.millisecondsSinceEpoch,
+        endMs: now.millisecondsSinceEpoch,
+      );
+      final usage = calculateDailyUsage(
+        events: events,
+        dayStartMs: dayStart.millisecondsSinceEpoch,
+        nowMs: now.millisecondsSinceEpoch,
+        excludedPackages: excluded,
+      );
+
+      String? rawFg;
+      try {
+        rawFg = await _native.getForegroundApp();
+      } catch (_) {}
+
+      final currentPkg = rawFg != null && !excluded.contains(rawFg)
+          ? rawFg
+          : usage.currentPackage;
+      if (currentPkg != _lastFgPkg) {
+        _lastFgPkg = currentPkg;
+        _lastFgSince = currentPkg != null
+            ? (usage.currentAppSince ?? now.toUtc())
+            : null;
+      }
+
+      final currentAppName = currentPkg != null
+          ? (nameMap[currentPkg] ?? currentPkg)
+          : null;
+
+      final battery = await _native.getBatteryLevel();
+      final deviceInfo = await _native.getDeviceInfo();
+
+      final statusPayload = DeviceStatusPayload(
+        childId: childId,
+        deviceName: deviceInfo.deviceName,
+        androidVersion: deviceInfo.androidVersion,
+        battery: battery,
+        lastSeenIso: now.toUtc().toIso8601String(),
+        currentPackage: currentPkg,
+        currentAppName: currentAppName,
+        currentAppSinceIso: _lastFgSince?.toUtc().toIso8601String(),
+      );
+
+      final snapshot = DailySnapshotPayload(
+        childId: childId,
+        day: dayStr,
+        totalSeconds: usage.totalSeconds,
+        unlocks: usage.unlocks,
+        apps: [
+          for (final entry in usage.apps.entries)
+            UsageRowPayload(
+              package: entry.key,
+              seconds: entry.value.seconds,
+              opens: entry.value.opens,
+            ),
+        ],
+      );
+
+      await _syncOrQueue(
+        childId: childId,
+        snapshot: snapshot,
+        statusPayload: statusPayload,
+        currentUsage: usage.apps,
+        installedApps: installedApps,
+        now: now,
+      );
+    } catch (_) {
+      // Never let a single iteration failure stop the monitoring loop.
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncOrQueue({
+    required String childId,
+    required DailySnapshotPayload snapshot,
+    required DeviceStatusPayload statusPayload,
+    required Map<String, AppUsageStat> currentUsage,
+    required List<NativeApp> installedApps,
+    required DateTime now,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      await _queue.enqueueDaily(snapshot);
+      await _queue.enqueueStatus(statusPayload);
+      return;
+    }
+
+    final usageRepo = UsageRepository(client);
+    final statusRepo = DeviceStatusRepository(client);
+
+    try {
+      await _queue.flush(
+        uploadDaily: (d) => usageRepo.upsertSnapshot(d),
+        uploadStatus: (s) => statusRepo.upsertStatus(s),
+      );
+
+      final changed = SyncPolicy.diffChangedUsage(
+        _lastUploadedUsage,
+        currentUsage,
+      );
+      await usageRepo.upsertSnapshot(snapshot, changedOnly: changed);
+      await statusRepo.upsertStatus(statusPayload);
+
+      _lastUploadedUsage = Map<String, AppUsageStat>.from(currentUsage);
+      await _prefs.setString(lastSyncAtKey, now.toUtc().toIso8601String());
+
+      await _maybeSyncApps(client, childId, installedApps, now);
+    } catch (e) {
+      await _queue.enqueueDaily(snapshot);
+      await _queue.enqueueStatus(statusPayload);
+      if (_isAuthFailure(e)) {
+        await _tryRecoverPersistedSession(client);
+      }
+    }
+  }
+
+  Future<void> _maybeSyncApps(
+    SupabaseClient client,
+    String childId,
+    List<NativeApp> installedApps,
+    DateTime now,
+  ) async {
+    try {
+      final lastIso = _prefs.getString(lastAppsSyncAtKey);
+      final lastSyncedAt = lastIso != null ? DateTime.tryParse(lastIso) : null;
+      final lastCount = _prefs.getInt(lastAppsCountKey);
+
+      if (!SyncPolicy.shouldSyncInstalledApps(
+        lastSyncedAt: lastSyncedAt,
+        lastPackageCount: lastCount,
+        currentPackageCount: installedApps.length,
+        now: now,
+      )) {
+        return;
+      }
+
+      await InstalledAppsRepository(client)
+          .syncInstalledApps(childId, installedApps);
+      await _prefs.setString(lastAppsSyncAtKey, now.toUtc().toIso8601String());
+      await _prefs.setInt(lastAppsCountKey, installedApps.length);
+    } catch (_) {}
+  }
+
+  bool _isAuthFailure(Object error) {
+    if (error is AuthException) return true;
+    if (error is PostgrestException) {
+      final msg = error.message.toLowerCase();
+      return error.code == 'PGRST301' ||
+          msg.contains('jwt') ||
+          msg.contains('expired') ||
+          msg.contains('unauthorized');
+    }
+    return false;
+  }
+
+  Future<void> _tryRecoverPersistedSession(SupabaseClient client) async {
+    try {
+      await _prefs.reload();
+      final persisted = _prefs.getString('supabase.auth.token');
+      if (persisted != null && persisted.isNotEmpty) {
+        await client.auth.recoverSession(persisted);
+      }
+    } catch (_) {
+      // Retry on the next 30-second tick without signing the user out.
+    }
+  }
+
+  String _formatDate(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+}

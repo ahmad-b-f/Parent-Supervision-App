@@ -10,6 +10,7 @@ You can apply migrations using either the Supabase Dashboard or the Supabase CLI
 3. Run the migration files in order:
    - `supabase/migrations/0001_profiles_and_roles.sql`
    - `supabase/migrations/0002_pairing_and_links.sql`
+   - `supabase/migrations/0003_devices_apps_usage.sql`
 4. Click **Run** to execute each migration.
 
 ### Option 2: Supabase CLI
@@ -25,6 +26,7 @@ supabase db push
   - `create_pairing_code()`: Parent-only RPC that clears unused codes, enforces a 10-codes/hour limit, and generates a 6-character code valid for 15 minutes using `pgcrypto`.
   - `claim_pairing_code(p_code)`: Child-only transactional RPC that locks the code row, checks 5-attempt/15-minute rate limiting, validates code state, creates the `links` row, marks the code used, and returns `(ok, error_code, parent_id, parent_name)`.
   - `is_parent_of(child)`: `security definer` helper used by RLS policies to check whether `auth.uid()` is linked as parent of `child`.
+- **0003_devices_apps_usage.sql**: Creates `public.child_devices`, `public.installed_apps`, `public.usage_daily`, and `public.screen_stats_daily` with check constraints, `(child_id, day)` indexes, strict linked-child-write / linked-parent-read RLS, and Realtime on `child_devices`.
 
 ## Configuration & Keys
 
@@ -50,3 +52,12 @@ During development, you may want to disable email confirmation so you can test s
 SafeScreen is designed to handle both scenarios:
 - If email confirmation is ON, after sign up the app displays a "Check your email" screen.
 - If email confirmation is OFF, the session is established immediately upon sign up and the app redirects to the role dashboard.
+
+## Development scripts
+
+These scripts are run manually in the Supabase **SQL Editor** (they are not migrations):
+
+- `supabase/dev/disable_pairing_limits.sql`: Temporarily removes the 10-codes/hour parent cap in `create_pairing_code()`, removes the 5-failed-attempts/15-minute lockout in `claim_pairing_code()`, and clears `public.pairing_attempts`.
+- `supabase/dev/restore_pairing_limits.sql`: Restores `create_pairing_code()` and `claim_pairing_code()` to their exact secure definitions from `0002_pairing_and_links.sql`.
+
+**Warning:** Always run `supabase/dev/restore_pairing_limits.sql` in the Supabase SQL Editor before the final demo or submission.

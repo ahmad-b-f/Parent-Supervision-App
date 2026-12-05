@@ -13,6 +13,11 @@ class Routes {
   static String linkedPath(String name) =>
       Uri(path: linked, queryParameters: {'name': name}).toString();
 
+  // Child onboarding setup routes
+  static const childSetup = '/child/setup';
+  static const childSetupStep = '/child/setup/:step';
+  static String childSetupStepPath(String step) => '/child/setup/$step';
+
   // Parent routes
   static const parentHome = '/parent/home';
   static const parentApps = '/parent/apps';

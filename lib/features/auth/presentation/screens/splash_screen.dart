@@ -11,6 +11,7 @@ import '../../../../core/theme/app_text.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/shield_logo.dart';
+import '../../../onboarding_permissions/presentation/providers/permission_providers.dart';
 import '../../../pairing/presentation/providers/pairing_providers.dart';
 import '../providers/auth_providers.dart';
 
@@ -21,8 +22,9 @@ class SplashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileProvider);
     final linksAsync = ref.watch(linksProvider);
+    final permAsync = ref.watch(permissionStateProvider);
 
-    final error = profileAsync.error ?? linksAsync.error;
+    final error = profileAsync.error ?? linksAsync.error ?? permAsync.error;
 
     return Scaffold(
       backgroundColor: AppColors.primaryDeep,
@@ -45,6 +47,7 @@ class SplashScreen extends ConsumerWidget {
                                 onRetry: () {
                                   ref.invalidate(profileProvider);
                                   ref.invalidate(linksProvider);
+                                  ref.invalidate(permissionStateProvider);
                                 },
                               ),
                             ),

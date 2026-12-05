@@ -11,6 +11,7 @@ import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/domain/user_role.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../onboarding_permissions/presentation/providers/permission_providers.dart';
 
 class LinkedScreen extends ConsumerWidget {
   const LinkedScreen({super.key, required this.name});
@@ -20,6 +21,8 @@ class LinkedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(profileProvider).asData?.value?.role;
+    final setupComplete =
+        ref.watch(permissionStateProvider).asData?.value.setupComplete ?? false;
 
     return Scaffold(
       body: SafeArea(
@@ -61,7 +64,9 @@ class LinkedScreen extends ConsumerWidget {
                       context.go(
                         role == UserRole.parent
                             ? Routes.parentHome
-                            : Routes.childHome,
+                            : (setupComplete
+                                  ? Routes.childHome
+                                  : Routes.childSetup),
                       );
                     },
                   ),

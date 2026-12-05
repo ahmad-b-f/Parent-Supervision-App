@@ -11,6 +11,9 @@ import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/dashboard/presentation/screens/child_home_screen.dart';
 import '../../features/dashboard/presentation/screens/parent_home_screen.dart';
+import '../../features/onboarding_permissions/domain/permission_state.dart';
+import '../../features/onboarding_permissions/presentation/providers/permission_providers.dart';
+import '../../features/onboarding_permissions/presentation/screens/setup_wizard_screen.dart';
 import '../../features/pairing/data/models/link.dart';
 import '../../features/pairing/presentation/providers/pairing_providers.dart';
 import '../../features/pairing/presentation/screens/child_enter_code_screen.dart';
@@ -33,6 +36,7 @@ String? computeRedirect({
   required Session? session,
   required AsyncValue<Profile?> profileAsync,
   required AsyncValue<List<Link>> linksAsync,
+  required AsyncValue<PermissionState> permissionAsync,
   required String location,
 }) {
   if (!isConfigured) {
@@ -78,10 +82,6 @@ String? computeRedirect({
   }
 
   // Child role
-  if (location.startsWith('/parent')) {
-    return hasLink ? Routes.childHome : Routes.childPair;
-  }
-
   if (!hasLink) {
     if (location == Routes.childPair ||
         location == Routes.childScan ||
@@ -91,10 +91,29 @@ String? computeRedirect({
     return Routes.childPair;
   }
 
+  if (permissionAsync.isLoading || permissionAsync.hasError) {
+    if (location == Routes.linked || location == Routes.splash) return null;
+    return Routes.splash;
+  }
+
+  final perm = permissionAsync.asData?.value ?? const PermissionState.empty();
+  final setupComplete = perm.setupComplete;
+
+  if (!setupComplete) {
+    if (location == Routes.childSetup ||
+        location.startsWith('${Routes.childSetup}/') ||
+        location == Routes.linked) {
+      return null;
+    }
+    return Routes.childSetup;
+  }
+
   if (location == Routes.splash ||
       location == Routes.auth ||
       location == Routes.childPair ||
-      location == Routes.childScan) {
+      location == Routes.childScan ||
+      location == Routes.childSetup ||
+      location.startsWith('/parent')) {
     return Routes.childHome;
   }
 
@@ -119,6 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(currentSessionProvider, (_, _) => listenable.value++);
   ref.listen(profileProvider, (_, _) => listenable.value++);
   ref.listen(linksProvider, (_, _) => listenable.value++);
+  ref.listen(permissionStateProvider, (_, _) => listenable.value++);
 
   return GoRouter(
     initialLocation: Routes.splash,
@@ -128,6 +148,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       session: ref.read(currentSessionProvider),
       profileAsync: ref.read(profileProvider),
       linksAsync: ref.read(linksProvider),
+      permissionAsync: ref.read(permissionStateProvider),
       location: state.matchedLocation,
     ),
     routes: [
@@ -157,6 +178,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.childScan,
         builder: (context, state) => const QrScanScreen(),
+      ),
+      GoRoute(
+        path: Routes.childSetup,
+        builder: (context, state) => const SetupWizardScreen(),
+      ),
+      GoRoute(
+        path: Routes.childSetupStep,
+        builder: (context, state) => SetupWizardScreen(
+          initialStep: SetupStep.tryParse(state.pathParameters['step']),
+        ),
       ),
       GoRoute(
         path: Routes.linked,

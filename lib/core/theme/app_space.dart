@@ -62,6 +62,7 @@ class AppSize {
   static const double swatch = 44;
   static const double qrSize = 200;
   static const double iconSuccess = 64;
+  static const double iconCircle = 72;
   static const double skeletonWide = 160;
   static const Duration anim = Duration(milliseconds: 200);
 }

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/models/app_error.dart';
 import '../../../../core/services/supabase_client.dart';
+import '../../../monitoring/service/background_service.dart';
 import '../../data/auth_repository.dart';
 import '../../data/models/profile.dart';
 import '../../data/profile_repository.dart';
@@ -115,6 +116,7 @@ class AuthController extends Notifier<AuthControllerState> {
   Future<void> signOut() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
+      await ref.read(backgroundServiceControllerProvider).stop();
       final repo = ref.read(authRepositoryProvider);
       if (repo != null) {
         await repo.signOut();

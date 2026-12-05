@@ -56,6 +56,7 @@ SafeScreen is a consent-based family tool, not spyware. These rules cannot be ov
 | Map | `google_maps_flutter` |
 | Charts | `fl_chart` |
 | Background work | `flutter_background_service` (foreground service running a Dart isolate) |
+| Permissions | `permission_handler` (notification, location, overlay, battery) |
 | Native Android | Kotlin, packaged as a local Flutter plugin in `packages/safescreen_native` |
 | Fonts | Sora and Manrope, bundled in `assets/fonts` |
 | Config | `--dart-define-from-file=env.json` (see section 9) |

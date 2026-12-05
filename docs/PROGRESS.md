@@ -5,7 +5,7 @@
 | M0 | Project setup, theme, router, shared widgets, Supabase init, README | needs device test |
 | M1 | Authentication and roles | needs device test |
 | M2 | Pairing parent and child | needs device test |
-| M3 | Child permissions onboarding and background collection | not started |
+| M3 | Child permissions onboarding and background collection | needs device test |
 | M4 | Parent dashboard | not started |
 | M5 | Live location and map | not started |
 | M6 | Installed apps list and time limits | not started |
@@ -82,3 +82,37 @@ How to test on a device:
 Known issues:
 - Fonts are not committed to the repo; verification used temporary stand-in files which were removed afterwards.
 - Not tested on physical devices or against a live Supabase instance yet.
+
+## Before submission
+
+- [ ] Run `supabase/dev/restore_pairing_limits.sql` in the Supabase SQL Editor
+- [ ] Decide the email confirmation setting in Supabase Auth
+- [ ] Remove any test accounts
+
+## M3
+
+Built:
+- Local Kotlin plugin `packages/safescreen_native` (`safescreen/native` channel): `AppsReader.kt` (launchable apps excluding SafeScreen + default launcher), `UsageReader.kt` (usage events + foreground app), `PermissionHelper.kt` (usage access check/settings, battery level, device info, notification channel), `SafescreenNativePlugin.kt` (single-thread executor off main thread), and typed Dart API (`NativeApi`, `NativeApp`, `NativeUsageEvent`, `NativeDeviceInfo`).
+- Packages `permission_handler` (`12.0.3`) and `flutter_background_service` (`5.1.0`), manifest permissions (only M3 permissions, `<queries>` MAIN/LAUNCHER/HOME without `QUERY_ALL_PACKAGES`), `specialUse` foreground service declaration + subtype property, `ic_stat_safescreen.xml`, `ic_bg_service_small.xml`, and `values/colors.xml`.
+- Database migration `supabase/migrations/0003_devices_apps_usage.sql`: `child_devices` (with location columns and `consent_at`), `installed_apps`, `usage_daily`, `screen_stats_daily`, indexes on `(child_id, day)`, check constraints, linked-child-write / linked-parent-read RLS, and `supabase_realtime` for `child_devices`. Updated `supabase/README.md`.
+- `onboarding_permissions`: `PermissionState`, `DevicePermissionRepository`, `permissionStateProvider`, shared `PermissionStep` widget, 6 wizard screens (`ConsentScreen`, `UsageAccessScreen`, `OverlayScreen`, `LocationPermissionScreen`, `NotificationPermissionScreen`, `BatteryScreen`), and `SetupWizardScreen` (resume re-check, auto-advance, optional skips, single-step fix mode).
+- `monitoring`: `usage_calc.dart`, `sync_policy.dart`, `upload_queue.dart` (latest status + latest per-day snapshot, 7-day / 256 KB cap), `usage_repository.dart`, `device_status_repository.dart`, `installed_apps_repository.dart`, `service_notification.dart` ("SafeScreen is active"), `service_loop.dart` (3s fast loop + 30s sync loop), `background_service.dart` (`onStart` isolate, boot auto-start, stop on sign out).
+- Router & temporary `ChildHomeScreen` (replaced in M4): `/child/setup` and `/child/setup/:step` gate, monitoring status card, local today's total + top 5 apps, and `accent` incomplete-setup banner.
+- Tests: `usage_calc_test.dart`, `sync_policy_test.dart`, `upload_queue_test.dart`, `permission_state_test.dart`, `permission_wizard_test.dart`, extended `redirect_test.dart`.
+
+Screen time total definition:
+- Sum of foreground seconds of all non-excluded launchable apps for the child's local calendar day (`00:00` to `now`), excluding the default home launcher, `com.android.systemui`, and SafeScreen itself.
+
+Notes and token refresh handling:
+- Main app and background isolate both access Supabase Auth via `SharedPreferences`. Under Supabase refresh-token rotation, concurrent refreshes can invalidate a token in one isolate. On auth/JWT errors, `ServiceLoop` never signs out or crashes and never logs tokens; it reloads `SharedPreferences`, attempts `recoverSession` from `'supabase.auth.token'`, keeps payloads queued in `UploadQueue`, and retries on the next 30-second tick.
+- Added `AppSize.iconCircle` (`72`), `ic_bg_service_small.xml` (required by `flutter_background_service_android`), and `SetupWizardScreen`.
+- Added `<intent>` for `MAIN`/`HOME` in `<queries>` so `getDefaultLauncher()` resolves on Android 11+.
+- `BootReceiver` via `flutter_background_service` (`autoStartOnBoot: true`) is configured; Android 14/15 and Chinese OEMs (Xiaomi/Oppo/Vivo) may still block `BOOT_COMPLETED` foreground service launches unless battery exemption and OEM Autostart are enabled.
+- `permission_handler` was pinned to `^12.0.1` (resolved `12.0.3`) instead of `13.0.2` because `permission_handler_android 14.1.1` requires `compileSdk 37` while AGP 9.1.0 supports up to `36`.
+
+How to test on a device:
+1. Run `supabase/migrations/0003_devices_apps_usage.sql` in Supabase SQL Editor.
+2. Build/run on a physical child phone (`flutter run --dart-define-from-file=env.json`), link to parent, complete setup wizard, and observe `child_devices`, `usage_daily`, `screen_stats_daily`, and `installed_apps`.
+
+Known issues:
+- Not tested on physical Android hardware or against a live Supabase project yet.
