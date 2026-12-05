@@ -220,6 +220,34 @@ class Strings {
   static const missingLocation = 'Background location';
   static const missingBattery = 'Battery exemption';
 
+  // Dashboard strings
+  static const monitoringHeader = 'Monitoring';
+  static const addChildTooltip = 'Add child';
+  static const seeAll = 'See all';
+  static const openRightNow = 'Open right now';
+  static const onHomeScreen = 'On the home screen';
+  static const phoneIsOffline = 'Phone is offline';
+  static const noUsageYetToday = 'No app usage recorded yet today.';
+  static const waitingFirstReportTitle = 'Waiting for first report';
+  static String waitingFirstReportBody(String name) =>
+      "Waiting for the first report from $name's phone. Make sure SafeScreen is set up and running on their phone.";
+  static const offlineBannerTitle = 'Offline - showing last saved data';
+  static String offlineBannerWithTime(String ago) => 'Offline · $ago';
+  static const neverSeen = 'Not seen yet';
+  static const lastSeenJustNow = 'Last seen just now';
+  static String lastSeenMinutes(int n) => 'Last seen $n min ago';
+  static String lastSeenHours(int n) => 'Last seen $n h ago';
+  static String lastSeenDays(int n) => 'Last seen $n d ago';
+  static const openForLessThanMin = 'for <1 min';
+  static String openForMinutes(int n) => 'for $n min';
+  static String openForDuration(String formatted) => 'for $formatted';
+  static const diffSameAsYesterday = 'Same as yesterday';
+  static String diffMoreYesterday(int m) => '+$m min vs yesterday';
+  static String diffLessYesterday(int m) => '-$m min vs yesterday';
+  static String weekChartSemantics(String summary) =>
+      'Screen time over the last 7 days: $summary';
+  static String batteryPercent(int p) => '$p%';
+
   // Dev strings
   static const devPreviewButton = 'Theme preview';
   static const devTitle = 'Theme preview';

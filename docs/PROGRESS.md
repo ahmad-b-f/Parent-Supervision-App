@@ -6,7 +6,7 @@
 | M1 | Authentication and roles | needs device test |
 | M2 | Pairing parent and child | needs device test |
 | M3 | Child permissions onboarding and background collection | needs device test |
-| M4 | Parent dashboard | not started |
+| M4 | Parent dashboard | needs device test |
 | M5 | Live location and map | not started |
 | M6 | Installed apps list and time limits | not started |
 | M7 | Lock enforcement and lock screen | not started |
@@ -116,3 +116,27 @@ How to test on a device:
 
 Known issues:
 - Not tested on physical Android hardware or against a live Supabase project yet.
+
+## M4
+
+Built:
+- Package `fl_chart` (`1.3.2`). No Gradle files, Android files, or database migrations were modified.
+- Models and domain logic (`lib/features/dashboard/`): `DeviceStatus`, `UsageItem`, `DailyTotal`, and `week_summary.dart` (`buildWeekSummary`, `topAppsWithShare`, `isDeviceOnline` with 90s threshold, `readablePackageName`, `weekSummarySemantics`).
+- Repository and providers: `DashboardRepository` & `SupabaseDashboardRepository` (Realtime stream on `child_devices` filtered by `child_id`, parallel `usage_daily` + `installed_apps` join, 7-day `screen_stats_daily` query) and `dashboard_providers.dart` (`selectedChildIdProvider` persisted in `SharedPreferences`, `clockProvider`, `deviceStatusProvider`, `todayUsageProvider`, `weekTotalsProvider`).
+- Dashboard widgets (`lib/features/dashboard/presentation/widgets/`): `ChildSwitcher`, `WeekChart`, `ScreenTimeHero`, `CurrentAppCard`, `TopAppsList`, plus extracted `ChildMonitoringCards` and `DashboardSections` (split to keep screens under 250 lines).
+- Replaced temporary M2 `ParentHomeScreen` (header with online/last-seen status and outline add-child button, child switcher, 30s foreground refresh when active & pull-to-refresh, hero + 7-day chart, open right now card, top 3 apps with See all -> `/parent/apps`, loading/empty/waiting/offline/error states) and replaced temporary M3 `ChildHomeScreen` (local today total + top 5 apps preserved, plus online 7-day `ScreenTimeHero` chart hidden silently when offline or errored).
+- Added theme tokens in `app_space.dart`, date/time helpers in `date_utils.dart` and `time_format.dart`, and M4 strings in `strings.dart`.
+- Tests: `week_summary_test.dart`, `dashboard_repository_test.dart`, and `dashboard_widgets_test.dart` (tested at 320 and 411 dp widths with text scale 1.3).
+
+Screen time and timezone notes:
+- Screen time definition matches M3: sum of foreground seconds of all non-excluded launchable apps from local `00:00` to `now` (excluding SafeScreen, `com.android.systemui`, and the default home launcher).
+- "Today" and 7-day bar dates on the parent dashboard use the parent phone's local calendar date (assuming parent and child are in the same timezone).
+- `deviceStatusProvider`, `todayUsageProvider`, and `weekTotalsProvider` set `retry: (_, _) => null` so Riverpod 3's default exponential retry does not delay initial error views or offline stale-data banners.
+
+How to test on a device:
+1. Ensure migrations `0001` through `0003` are applied in Supabase and `env.json` is configured.
+2. Run `flutter run --dart-define-from-file=env.json` on two physical phones (parent and child).
+3. Link child to parent, complete child setup so background monitoring uploads usage and heartbeats, and verify live updates on Parent Home.
+
+Known issues:
+- Not tested on physical Android devices or against a live Supabase project yet.

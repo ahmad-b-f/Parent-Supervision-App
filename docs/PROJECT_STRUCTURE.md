@@ -170,7 +170,9 @@ lib/
     │           ├── week_chart.dart
     │           ├── current_app_card.dart
     │           ├── top_apps_list.dart
-    │           └── child_switcher.dart
+    │           ├── child_switcher.dart
+    │           ├── child_monitoring_cards.dart
+    │           └── dashboard_sections.dart
     │
     ├── location/                              [M5]
     │   ├── data/
@@ -350,13 +352,17 @@ test/
 │   │   └── upload_queue_test.dart             [M3]
 │   ├── onboarding_permissions/
 │   │   └── permission_state_test.dart         [M3]
+│   ├── dashboard/
+│   │   ├── week_summary_test.dart             [M4]
+│   │   └── dashboard_repository_test.dart     [M4]
 │   ├── apps_limits/limit_rules_test.dart      [M6]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
     ├── shared_widgets_test.dart               [M0] tokens, font scale 1.3
     ├── auth_form_test.dart                    [M1]
     ├── child_enter_code_test.dart             [M2]
-    └── permission_wizard_test.dart            [M3]
+    ├── permission_wizard_test.dart            [M3]
+    └── dashboard_widgets_test.dart            [M4]
 ```
 
 ## 7. `docs/`

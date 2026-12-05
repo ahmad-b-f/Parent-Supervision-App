@@ -30,6 +30,7 @@ class AppRadius {
   static const double segmentedInner = 11;
   static const double composer = 24;
   static const double bubbleCorner = 4;
+  static const double barTop = 6;
 }
 
 class AppSize {
@@ -64,5 +65,13 @@ class AppSize {
   static const double iconSuccess = 64;
   static const double iconCircle = 72;
   static const double skeletonWide = 160;
+  static const double chartHeight = 112;
+  static const double chartBarW = 14;
+  static const double chartTitlesH = 22;
+  static const double heroSkeletonH = 196;
+  static const double cardSkeletonH = 84;
+  static const double listSkeletonH = 180;
+  static const double chipMinH = 38;
+  static const double iconSmall = 18;
   static const Duration anim = Duration(milliseconds: 200);
 }

@@ -4,20 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/strings.dart';
+import '../../../../core/models/app_error.dart';
 import '../../../../core/router/routes.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/date_utils.dart';
-import '../../../../core/utils/time_format.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_list_row.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/error_view.dart';
-import '../../../../core/widgets/hero_card.dart';
 import '../../../../core/widgets/loading_skeleton.dart';
-import '../../../../core/widgets/online_badge.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../monitoring/domain/sync_policy.dart';
 import '../../../monitoring/domain/usage_calc.dart';
@@ -26,20 +19,13 @@ import '../../../monitoring/service/service_loop.dart';
 import '../../../onboarding_permissions/domain/permission_state.dart';
 import '../../../onboarding_permissions/presentation/providers/permission_providers.dart';
 import '../../../pairing/presentation/providers/pairing_providers.dart';
+import '../../data/models/usage_item.dart';
+import '../../domain/week_summary.dart';
+import '../providers/dashboard_providers.dart';
+import '../widgets/child_monitoring_cards.dart';
+import '../widgets/screen_time_hero.dart';
+import '../widgets/top_apps_list.dart';
 
-class _LocalAppStat {
-  const _LocalAppStat({
-    required this.package,
-    required this.name,
-    required this.seconds,
-  });
-
-  final String package;
-  final String name;
-  final int seconds;
-}
-
-/// Temporary child home screen for M3. Replaced in M4.
 class ChildHomeScreen extends ConsumerStatefulWidget {
   const ChildHomeScreen({super.key});
 
@@ -53,7 +39,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
   bool _serviceRunning = false;
   DateTime? _lastSyncAt;
   int _totalSeconds = 0;
-  List<_LocalAppStat> _topApps = const [];
+  List<UsageItem> _topApps = const [];
 
   @override
   void initState() {
@@ -93,7 +79,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
       final lastSync = syncIso != null ? DateTime.tryParse(syncIso) : null;
 
       var totalSecs = 0;
-      var top = <_LocalAppStat>[];
+      var top = <UsageItem>[];
 
       if (perm.usageAccess) {
         final native = ref.read(nativeApiProvider);
@@ -105,7 +91,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
         final installed = await native.getInstalledApps();
         final nameMap = {for (final a in installed) a.package: a.appName};
 
-        final now = DateTime.now();
+        final now = ref.read(clockProvider)();
         final dayStart = startOfDay(now);
         final events = await native.getUsageEvents(
           startMs: dayStart.millisecondsSinceEpoch,
@@ -125,13 +111,18 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
             .take(5)
             .where((e) => e.value.seconds > 0)
             .map(
-              (e) => _LocalAppStat(
+              (e) => UsageItem(
                 package: e.key,
-                name: nameMap[e.key] ?? e.key,
+                appName: nameMap[e.key] ?? readablePackageName(e.key),
                 seconds: e.value.seconds,
+                opens: e.value.opens,
               ),
             )
             .toList();
+      }
+
+      if (childId != null) {
+        ref.invalidate(weekTotalsProvider(childId));
       }
 
       if (!mounted) return;
@@ -170,9 +161,27 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
   @override
   Widget build(BuildContext context) {
     final linksAsync = ref.watch(linksProvider);
-    final perm =
-        ref.watch(permissionStateProvider).asData?.value ??
-        const PermissionState.empty();
+    final permAsync = ref.watch(permissionStateProvider);
+    final perm = permAsync.hasValue
+        ? permAsync.value!
+        : const PermissionState.empty();
+    final childId = ref.watch(currentSessionProvider)?.user.id;
+    final weekAsync = childId != null
+        ? ref.watch(weekTotalsProvider(childId))
+        : null;
+    final weekTotals =
+        weekAsync != null && !weekAsync.hasError && weekAsync.hasValue
+        ? weekAsync.value
+        : null;
+    final now = ref.watch(clockProvider)();
+
+    final weekSummary = weekTotals != null
+        ? buildWeekSummary(
+            totals: weekTotals,
+            today: now,
+            todaySecondsOverride: _totalSeconds,
+          )
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -186,14 +195,14 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
               children: [
                 SizedBox(height: AppSpace.s16),
                 LoadingSkeleton(
-                  height: AppSize.buttonH,
-                  radius: AppRadius.list,
+                  height: AppSize.heroSkeletonH,
+                  radius: AppRadius.large,
                 ),
               ],
             ),
           ),
           error: (err, _) => ErrorView(
-            message: err.toString(),
+            message: AppError.from(err).message,
             onRetry: () => ref.invalidate(linksProvider),
           ),
           data: (links) {
@@ -211,7 +220,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
                       children: [
                         if (missing.isNotEmpty) ...[
                           const SizedBox(height: AppSpace.s8),
-                          _IncompleteBanner(
+                          IncompleteSetupBanner(
                             missingText: _missingLabel(missing),
                             onFix: () => context.push(
                               Routes.childSetupStepPath(missing.first.name),
@@ -219,46 +228,31 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
                           ),
                         ],
                         const SizedBox(height: AppSpace.cardGap),
-                        HeroCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                Strings.todaysScreenTime,
-                                style: AppText.caption.copyWith(
-                                  color: AppColors.onDarkMuted,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpace.s4),
-                              Text(
-                                formatSeconds(_totalSeconds),
-                                style: AppText.display.copyWith(
-                                  color: AppColors.onDark,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpace.s8),
-                              Text(
-                                Strings.linkedWith(parentName),
-                                style: AppText.caption.copyWith(
-                                  color: AppColors.onDarkSoft,
-                                ),
-                              ),
-                            ],
-                          ),
+                        ScreenTimeHero(
+                          totalSeconds: _totalSeconds,
+                          diffVsYesterdaySeconds:
+                              weekSummary?.diffVsYesterdaySeconds,
+                          weekSummary: weekSummary,
+                          subtitle: parentName.isNotEmpty
+                              ? Strings.linkedWith(parentName)
+                              : null,
                         ),
                         const SizedBox(height: AppSpace.cardGap),
-                        _MonitoringCard(
+                        MonitoringStatusCard(
                           running: _serviceRunning,
                           lastSyncAt: _lastSyncAt,
                           onStart: _startMonitoring,
                         ),
                         const SizedBox(height: AppSpace.cardGap),
-                        const Text(
-                          Strings.mostUsedToday,
-                          style: AppText.heading,
-                        ),
-                        const SizedBox(height: AppSpace.s12),
-                        _buildTopAppsCard(),
+                        if (_loadingLocal)
+                          const LoadingSkeleton(
+                            height: AppSize.listSkeletonH,
+                            radius: AppRadius.list,
+                          )
+                        else
+                          TopAppsList(
+                            rankedApps: topAppsWithShare(_topApps, limit: 5),
+                          ),
                         const SizedBox(height: AppSpace.s24),
                       ],
                     ),
@@ -268,133 +262,6 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
             );
           },
         ),
-      ),
-    );
-  }
-
-  Widget _buildTopAppsCard() {
-    if (_loadingLocal) {
-      return const LoadingSkeleton(
-        height: AppSize.buttonH * 2,
-        radius: AppRadius.list,
-      );
-    }
-
-    if (_topApps.isEmpty) {
-      return AppCard(
-        radius: AppRadius.list,
-        child: Text(
-          Strings.noUsageRecorded,
-          style: AppText.body.copyWith(color: AppColors.muted),
-        ),
-      );
-    }
-
-    final maxSecs = _topApps.first.seconds;
-    return AppCard(
-      radius: AppRadius.list,
-      child: Column(
-        children: [
-          for (var i = 0; i < _topApps.length; i++)
-            AppListRow(
-              name: _topApps[i].name,
-              pkg: _topApps[i].package,
-              trailing: formatSeconds(_topApps[i].seconds),
-              fraction: maxSecs > 0 ? _topApps[i].seconds / maxSecs : 0,
-              showDivider: i < _topApps.length - 1,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IncompleteBanner extends StatelessWidget {
-  const _IncompleteBanner({required this.missingText, required this.onFix});
-
-  final String missingText;
-  final VoidCallback onFix;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      color: AppColors.accent,
-      radius: AppRadius.list,
-      child: Row(
-        children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            size: AppSize.iconCard,
-            color: AppColors.ink,
-          ),
-          const SizedBox(width: AppSpace.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(Strings.setupIncompleteTitle, style: AppText.label),
-                const SizedBox(height: AppSpace.s4),
-                Text(
-                  Strings.setupIncompleteBody(missingText),
-                  style: AppText.caption.copyWith(color: AppColors.ink),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s8),
-          TextButton(
-            onPressed: onFix,
-            style: TextButton.styleFrom(foregroundColor: AppColors.ink),
-            child: const Text(Strings.fixNow),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MonitoringCard extends StatelessWidget {
-  const _MonitoringCard({
-    required this.running,
-    required this.lastSyncAt,
-    required this.onStart,
-  });
-
-  final bool running;
-  final DateTime? lastSyncAt;
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final syncText = lastSyncAt != null
-        ? updatedAgo(lastSyncAt!)
-        : Strings.monitoringNeverSynced;
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(Strings.monitoringTitle, style: AppText.heading),
-              ),
-              if (running)
-                const OnlineBadge(label: Strings.monitoringActive)
-              else
-                Text(
-                  Strings.monitoringStopped,
-                  style: AppText.captionBold.copyWith(color: AppColors.danger),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s8),
-          Text(syncText, style: AppText.caption),
-          if (!running) ...[
-            const SizedBox(height: AppSpace.s14),
-            PrimaryButton(label: Strings.monitoringStart, onPressed: onStart),
-          ],
-        ],
       ),
     );
   }

@@ -14,3 +14,24 @@ List<DateTime> lastDays(int count, {DateTime? from}) {
     (i) => DateTime(today.year, today.month, today.day - (count - 1 - i)),
   );
 }
+
+String formatIsoDate(DateTime d) {
+  final y = d.year.toString().padLeft(4, '0');
+  final m = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '$y-$m-$day';
+}
+
+DateTime parseIsoDate(String iso) {
+  final parts = iso.split('-');
+  if (parts.length == 3) {
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    final d = int.tryParse(parts[2]);
+    if (y != null && m != null && d != null) {
+      return DateTime(y, m, d);
+    }
+  }
+  final parsed = DateTime.parse(iso).toLocal();
+  return DateTime(parsed.year, parsed.month, parsed.day);
+}
