@@ -73,5 +73,11 @@ class AppSize {
   static const double listSkeletonH = 180;
   static const double chipMinH = 38;
   static const double iconSmall = 18;
+  static const double mapCardH = 260;
+  static const double mapThumbH = 128;
+  static const double mapHistoryH = 240;
+  static const double mapPinSize = 36;
+  static const double mapEndDot = 16;
+  static const double polylineWidth = 4;
   static const Duration anim = Duration(milliseconds: 200);
 }

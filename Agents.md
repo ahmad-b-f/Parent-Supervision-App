@@ -52,8 +52,8 @@ SafeScreen is a consent-based family tool, not spyware. These rules cannot be ov
 | QR codes and formatting | `qr_flutter` (show QR), `mobile_scanner` (scan QR), `intl` (dates and times) |
 | Push notifications | Firebase Cloud Messaging via `firebase_core`, `firebase_messaging` (FCM only, no Firestore) |
 | Local storage | `shared_preferences` (settings, cached limits), local queue for offline uploads |
-| Location | `geolocator` |
-| Map | `google_maps_flutter` |
+| Location | `geolocator`, `geocoding` |
+| Map | `flutter_map`, `latlong2` (OpenStreetMap) |
 | Charts | `fl_chart` |
 | Background work | `flutter_background_service` (foreground service running a Dart isolate) |
 | Permissions | `permission_handler` (notification, location, overlay, battery) |
@@ -144,7 +144,7 @@ The project is too large for one prompt. It is built in modules, one at a time, 
 
 ## 9. Configuration and secrets
 
-- Runtime config lives in `env.json` (git-ignored): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_MAPS_API_KEY`. Provide `env.example.json` with empty values and commit that instead.
+- Runtime config lives in `env.json` (git-ignored): `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Provide `env.example.json` with empty values and commit that instead.
 - Run with `flutter run --dart-define-from-file=env.json`.
 - The Supabase **service role key** and the FCM service account JSON are never in the app and never in git. They live only in Supabase function secrets.
 - `google-services.json` is git-ignored. Provide `android/app/google-services.json.example` explaining what to place there.

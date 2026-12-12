@@ -202,7 +202,8 @@ class Strings {
   static const serviceChannelDesc =
       'Shows when parental monitoring is active on this device.';
   static const serviceNotifTitle = 'SafeScreen is active';
-  static const serviceNotifBody = 'Your parent can see your app usage.';
+  static const serviceNotifBody =
+      'Your parent can see your app usage and location.';
 
   static const monitoringTitle = 'Monitoring';
   static const monitoringActive = 'Active';
@@ -247,6 +248,32 @@ class Strings {
   static String weekChartSemantics(String summary) =>
       'Screen time over the last 7 days: $summary';
   static String batteryPercent(int p) => '$p%';
+
+  // Location strings
+  static const locationHistoryTitle = 'Location history';
+  static const locationHistoryButton = 'History';
+  static const locationAttribution = 'OpenStreetMap contributors';
+  static const locationWaitingTitle = 'Waiting for first location';
+  static String locationWaitingBody(String name) =>
+      "Waiting for the first location update from $name's phone. Make sure location permission is enabled on their phone.";
+  static String locationStaleMessage(String name) =>
+      "Location is off or has no signal on $name's phone";
+  static String locationAccuracy(int meters) => 'Accuracy about $meters m';
+  static const locationRange1h = '1 hour';
+  static const locationRange6h = '6 hours';
+  static const locationRange24h = '24 hours';
+  static const locationHistoryEmptyTitle = 'No location history';
+  static const locationHistoryEmptyBody =
+      'No location points were recorded in this time range.';
+  static const locationRecenter = 'Recenter map';
+  static const locationZoomIn = 'Zoom in';
+  static const locationZoomOut = 'Zoom out';
+  static const locationCardLabel = 'Location';
+  static const locationCardTapHint = 'Tap to open live map';
+  static const locationCardWaiting = 'Waiting for first location';
+  static const locationSharingOn = 'Location sharing: on';
+  static const locationSharingOff = 'Location sharing: off';
+  static const locationTurnOn = 'Turn on';
 
   // Dev strings
   static const devPreviewButton = 'Theme preview';

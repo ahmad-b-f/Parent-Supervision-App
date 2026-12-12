@@ -11,6 +11,8 @@ import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/dashboard/presentation/screens/child_home_screen.dart';
 import '../../features/dashboard/presentation/screens/parent_home_screen.dart';
+import '../../features/location/presentation/screens/location_history_screen.dart';
+import '../../features/location/presentation/screens/location_screen.dart';
 import '../../features/onboarding_permissions/domain/permission_state.dart';
 import '../../features/onboarding_permissions/presentation/providers/permission_providers.dart';
 import '../../features/onboarding_permissions/presentation/screens/setup_wizard_screen.dart';
@@ -172,6 +174,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ParentPairingScreen(),
       ),
       GoRoute(
+        path: Routes.parentLocationHistory,
+        builder: (context, state) => const LocationHistoryScreen(),
+      ),
+      GoRoute(
         path: Routes.childPair,
         builder: (context, state) => const ChildEnterCodeScreen(),
       ),
@@ -227,10 +233,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.parentLocation,
-                builder: (context, state) => _placeholderTab(
-                  Icons.location_on_outlined,
-                  Strings.navLocation,
-                ),
+                builder: (context, state) => const LocationScreen(),
               ),
             ],
           ),

@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../location/data/models/location_point.dart';
+import '../../location/domain/location_policy.dart';
+
 abstract class KeyValueStore {
   String? getString(String key);
   Future<bool> setString(String key, String value);
@@ -34,6 +37,10 @@ class DeviceStatusPayload {
     this.currentPackage,
     this.currentAppName,
     this.currentAppSinceIso,
+    this.lat,
+    this.lng,
+    this.accuracy,
+    this.locAtIso,
   });
 
   final String childId;
@@ -44,6 +51,10 @@ class DeviceStatusPayload {
   final String? currentPackage;
   final String? currentAppName;
   final String? currentAppSinceIso;
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
+  final String? locAtIso;
 
   Map<String, dynamic> toMap() => {
     'child_id': childId,
@@ -54,6 +65,12 @@ class DeviceStatusPayload {
     'current_package': currentPackage,
     'current_app_name': currentAppName,
     'current_app_since': currentAppSinceIso,
+    if (locAtIso != null && lat != null && lng != null) ...{
+      'lat': lat,
+      'lng': lng,
+      'accuracy': accuracy,
+      'loc_at': locAtIso,
+    },
   };
 
   factory DeviceStatusPayload.fromMap(Map<String, dynamic> map) {
@@ -66,6 +83,10 @@ class DeviceStatusPayload {
       currentPackage: map['current_package'] as String?,
       currentAppName: map['current_app_name'] as String?,
       currentAppSinceIso: map['current_app_since'] as String?,
+      lat: (map['lat'] as num?)?.toDouble(),
+      lng: (map['lng'] as num?)?.toDouble(),
+      accuracy: (map['accuracy'] as num?)?.toDouble(),
+      locAtIso: map['loc_at'] as String?,
     );
   }
 }
@@ -139,8 +160,11 @@ class UploadQueue {
 
   static const statusKey = 'upload_queue_status_v1';
   static const dailyKey = 'upload_queue_daily_v1';
+  static const locationPointsKey = 'upload_queue_location_v1';
   static const maxDays = 7;
   static const maxBytes = 256 * 1024;
+  static const maxLocationPoints = LocationPolicy.maxQueuedPoints;
+  static const _locationBatchSize = 50;
 
   final KeyValueStore _store;
 
@@ -172,6 +196,20 @@ class UploadQueue {
     }
   }
 
+  List<LocationPoint> getPendingLocationPoints() {
+    final raw = _store.getString(locationPointsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List;
+      return decoded
+          .whereType<Map>()
+          .map((e) => LocationPoint.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> enqueueStatus(DeviceStatusPayload status) async {
     await _store.setString(statusKey, jsonEncode(status.toMap()));
   }
@@ -180,6 +218,12 @@ class UploadQueue {
     final map = getPendingDaily();
     map[snapshot.day] = snapshot;
     await _saveDailyMap(map);
+  }
+
+  Future<void> enqueueLocationPoint(LocationPoint point) async {
+    final list = List<LocationPoint>.from(getPendingLocationPoints())
+      ..add(point);
+    await _saveLocationList(list);
   }
 
   Future<void> _saveDailyMap(Map<String, DailySnapshotPayload> map) async {
@@ -202,13 +246,36 @@ class UploadQueue {
     await _store.setString(dailyKey, encoded);
   }
 
+  Future<void> _saveLocationList(List<LocationPoint> points) async {
+    if (points.isEmpty) {
+      await _store.remove(locationPointsKey);
+      return;
+    }
+
+    if (points.length > maxLocationPoints) {
+      points.removeRange(0, points.length - maxLocationPoints);
+    }
+
+    var encoded = _encodeLocations(points);
+    while (utf8.encode(encoded).length > maxBytes && points.length > 1) {
+      points.removeAt(0);
+      encoded = _encodeLocations(points);
+    }
+
+    await _store.setString(locationPointsKey, encoded);
+  }
+
   String _encodeDaily(Map<String, DailySnapshotPayload> map) => jsonEncode({
     for (final entry in map.entries) entry.key: entry.value.toJson(),
   });
 
+  String _encodeLocations(List<LocationPoint> points) =>
+      jsonEncode([for (final point in points) point.toJson()]);
+
   Future<void> flush({
     required Future<void> Function(DailySnapshotPayload snapshot) uploadDaily,
     required Future<void> Function(DeviceStatusPayload status) uploadStatus,
+    Future<void> Function(List<LocationPoint> points)? uploadLocationPoints,
   }) async {
     final dailyMap = getPendingDaily();
     final days = dailyMap.keys.toList()..sort();
@@ -224,6 +291,19 @@ class UploadQueue {
     if (status != null) {
       await uploadStatus(status);
       await _store.remove(statusKey);
+    }
+
+    if (uploadLocationPoints != null) {
+      final remaining = List<LocationPoint>.from(getPendingLocationPoints());
+      while (remaining.isNotEmpty) {
+        final end = remaining.length > _locationBatchSize
+            ? _locationBatchSize
+            : remaining.length;
+        final batch = remaining.sublist(0, end);
+        await uploadLocationPoints(batch);
+        remaining.removeRange(0, end);
+        await _saveLocationList(remaining);
+      }
     }
   }
 }

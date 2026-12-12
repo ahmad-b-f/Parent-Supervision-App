@@ -8,6 +8,10 @@ class DeviceStatus {
     this.currentPackage,
     this.currentAppName,
     this.currentAppSince,
+    this.lat,
+    this.lng,
+    this.accuracy,
+    this.locAt,
   });
 
   final String childId;
@@ -18,10 +22,17 @@ class DeviceStatus {
   final String? currentPackage;
   final String? currentAppName;
   final DateTime? currentAppSince;
+  final double? lat;
+  final double? lng;
+  final double? accuracy;
+  final DateTime? locAt;
+
+  bool get hasLocation => lat != null && lng != null && locAt != null;
 
   factory DeviceStatus.fromMap(Map<String, dynamic> map) {
     final lastSeenRaw = map['last_seen'] as String?;
     final sinceRaw = map['current_app_since'] as String?;
+    final locAtRaw = map['loc_at'] as String?;
     return DeviceStatus(
       childId: map['child_id'] as String,
       deviceName: map['device_name'] as String?,
@@ -35,6 +46,10 @@ class DeviceStatus {
       currentAppSince: sinceRaw != null
           ? DateTime.tryParse(sinceRaw)?.toLocal()
           : null,
+      lat: (map['lat'] as num?)?.toDouble(),
+      lng: (map['lng'] as num?)?.toDouble(),
+      accuracy: (map['accuracy'] as num?)?.toDouble(),
+      locAt: locAtRaw != null ? DateTime.tryParse(locAtRaw)?.toLocal() : null,
     );
   }
 }

@@ -185,7 +185,11 @@ lib/
     │       ├── screens/
     │       │   ├── location_screen.dart
     │       │   └── location_history_screen.dart
-    │       └── widgets/map_card.dart
+    │       └── widgets/
+    │           ├── map_card.dart
+    │           ├── map_view.dart                [M5] OpenStreetMap adapter
+    │           ├── home_location_card.dart      [M5]
+    │           └── location_widgets.dart        [M5]
     │
     ├── apps_limits/                           [M6]
     │   ├── data/
@@ -355,6 +359,9 @@ test/
 │   ├── dashboard/
 │   │   ├── week_summary_test.dart             [M4]
 │   │   └── dashboard_repository_test.dart     [M4]
+│   ├── location/
+│   │   ├── location_policy_test.dart          [M5]
+│   │   └── location_repository_test.dart      [M5]
 │   ├── apps_limits/limit_rules_test.dart      [M6]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
@@ -362,7 +369,8 @@ test/
     ├── auth_form_test.dart                    [M1]
     ├── child_enter_code_test.dart             [M2]
     ├── permission_wizard_test.dart            [M3]
-    └── dashboard_widgets_test.dart            [M4]
+    ├── dashboard_widgets_test.dart            [M4]
+    └── location_widgets_test.dart             [M5]
 ```
 
 ## 7. `docs/`
@@ -412,7 +420,7 @@ Add a package only in the module that needs it.
 | M2 | `qr_flutter` (show QR), `mobile_scanner` (scan QR) |
 | M3 | `flutter_background_service`, `permission_handler`, the local `safescreen_native` plugin |
 | M4 | `fl_chart` |
-| M5 | `geolocator`, `google_maps_flutter` |
+| M5 | `geolocator`, `geocoding`, `flutter_map`, `latlong2` |
 | M9 | `firebase_core`, `firebase_messaging` |
 
 ## 11. Naming rules

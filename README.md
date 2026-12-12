@@ -33,13 +33,13 @@ SafeScreen is an Android parental supervision app built with Flutter. One app is
 - Android SDK with platform tools
 - A physical Android phone (usage access, overlay and background location cannot be tested on an emulator in a meaningful way)
 - A Supabase account (free tier is enough)
-- Later modules: a Firebase project for push notifications and a Google Maps API key
+- Later modules: a Firebase project for push notifications (map uses OpenStreetMap, no map API key needed)
 
 ## Getting started
 
 1. Clone the repository.
 2. Download the Sora and Manrope fonts from Google Fonts and place these five files in `assets/fonts`: `Sora-SemiBold.ttf`, `Sora-Bold.ttf`, `Manrope-Regular.ttf`, `Manrope-SemiBold.ttf`, `Manrope-Bold.ttf`.
-3. Copy `env.example.json` to `env.json` and fill in `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `GOOGLE_MAPS_API_KEY`. This file is git-ignored.
+3. Copy `env.example.json` to `env.json` and fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY`. This file is git-ignored.
 4. Run `flutter pub get`.
 5. Run `flutter run --dart-define-from-file=env.json`.
 
@@ -58,7 +58,7 @@ The code is organised feature first under `lib/features`, with shared theme, wid
 | M2 | Pairing parent and child | Done, needs device test |
 | M3 | Child permissions onboarding and background collection | Done, needs device test |
 | M4 | Parent dashboard | Done, needs device test |
-| M5 | Live location and map | Not started |
+| M5 | Live location and map | Done, needs device test |
 | M6 | Installed apps list and time limits | Not started |
 | M7 | Lock enforcement and lock screen | Not started |
 | M8 | Chat | Not started |

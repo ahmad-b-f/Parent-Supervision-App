@@ -59,31 +59,31 @@ final effectiveSelectedChildProvider = Provider<Link?>((ref) {
   return links.first;
 });
 
-final deviceStatusProvider = StreamProvider.family<DeviceStatus?, String>(
-  (ref, childId) {
-    final repo = ref.watch(dashboardRepositoryProvider);
-    if (repo == null) return Stream.value(null);
-    return repo.watchDeviceStatus(childId);
-  },
-  retry: (_, _) => null,
-);
+final deviceStatusProvider = StreamProvider.family<DeviceStatus?, String>((
+  ref,
+  childId,
+) {
+  final repo = ref.watch(dashboardRepositoryProvider);
+  if (repo == null) return Stream.value(null);
+  return repo.watchDeviceStatus(childId);
+}, retry: (_, _) => null);
 
-final todayUsageProvider = FutureProvider.family<List<UsageItem>, String>(
-  (ref, childId) async {
-    final repo = ref.watch(dashboardRepositoryProvider);
-    if (repo == null) return const [];
-    final now = ref.read(clockProvider)();
-    return repo.getTodayUsage(childId, now);
-  },
-  retry: (_, _) => null,
-);
+final todayUsageProvider = FutureProvider.family<List<UsageItem>, String>((
+  ref,
+  childId,
+) async {
+  final repo = ref.watch(dashboardRepositoryProvider);
+  if (repo == null) return const [];
+  final now = ref.read(clockProvider)();
+  return repo.getTodayUsage(childId, now);
+}, retry: (_, _) => null);
 
-final weekTotalsProvider = FutureProvider.family<List<DailyTotal>, String>(
-  (ref, childId) async {
-    final repo = ref.watch(dashboardRepositoryProvider);
-    if (repo == null) return const [];
-    final now = ref.read(clockProvider)();
-    return repo.getWeekTotals(childId, now);
-  },
-  retry: (_, _) => null,
-);
+final weekTotalsProvider = FutureProvider.family<List<DailyTotal>, String>((
+  ref,
+  childId,
+) async {
+  final repo = ref.watch(dashboardRepositoryProvider);
+  if (repo == null) return const [];
+  final now = ref.read(clockProvider)();
+  return repo.getWeekTotals(childId, now);
+}, retry: (_, _) => null);

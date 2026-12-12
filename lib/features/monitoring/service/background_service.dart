@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:safescreen_native/safescreen_native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,9 +63,20 @@ class FlutterBackgroundServiceController
 
   final NativeApi _native;
   static bool _configured = false;
+  static bool _configuredWithLocation = false;
 
-  Future<void> _configureIfNeeded() async {
-    if (_configured) return;
+  Future<bool> _hasLocationPermission() async {
+    try {
+      final always = await ph.Permission.locationAlways.isGranted;
+      if (always) return true;
+      return await ph.Permission.locationWhenInUse.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _configure({required bool includeLocation}) async {
+    if (_configured && _configuredWithLocation == includeLocation) return;
     await ServiceNotification.ensureChannel(_native);
     final service = FlutterBackgroundService();
     await service.configure(
@@ -77,11 +89,15 @@ class FlutterBackgroundServiceController
         initialNotificationTitle: Strings.serviceNotifTitle,
         initialNotificationContent: Strings.serviceNotifBody,
         foregroundServiceNotificationId: ServiceNotification.notificationId,
-        foregroundServiceTypes: [AndroidForegroundType.specialUse],
+        foregroundServiceTypes: [
+          AndroidForegroundType.specialUse,
+          if (includeLocation) AndroidForegroundType.location,
+        ],
       ),
       iosConfiguration: IosConfiguration(autoStart: false),
     );
     _configured = true;
+    _configuredWithLocation = includeLocation;
   }
 
   @override
@@ -90,8 +106,17 @@ class FlutterBackgroundServiceController
     await prefs.setBool(monitoringEnabledKey, true);
     await prefs.setString(monitoringChildIdKey, childId);
 
-    await _configureIfNeeded();
+    final includeLocation = await _hasLocationPermission();
+    final upgradedLocation =
+        _configured && !_configuredWithLocation && includeLocation;
+    await _configure(includeLocation: includeLocation);
+
     final service = FlutterBackgroundService();
+    final running = await service.isRunning();
+    if (upgradedLocation && running) {
+      service.invoke('stopService');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
     if (!(await service.isRunning())) {
       await service.startService();
     }

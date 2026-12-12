@@ -7,7 +7,7 @@
 | M2 | Pairing parent and child | needs device test |
 | M3 | Child permissions onboarding and background collection | needs device test |
 | M4 | Parent dashboard | needs device test |
-| M5 | Live location and map | not started |
+| M5 | Live location and map | needs device test |
 | M6 | Installed apps list and time limits | not started |
 | M7 | Lock enforcement and lock screen | not started |
 | M8 | Chat | not started |
@@ -140,3 +140,25 @@ How to test on a device:
 
 Known issues:
 - Not tested on physical Android devices or against a live Supabase project yet.
+
+## M5
+
+Built:
+- Packages: `flutter_map` (`8.4.0`), `latlong2` (`0.10.1`), `geolocator` (`14.1.2`), and `geocoding` (`5.0.1`). Replaced `google_maps_flutter` and removed `GOOGLE_MAPS_API_KEY` from `Env`, `env.example.json`, `AGENTS.md`, `README.md`, `supabase/README.md`, and `docs/PROJECT_STRUCTURE.md`.
+- Migration `supabase/migrations/0004_location_points.sql`: `location_points` table with lat/lng/accuracy checks, `(child_id, recorded_at desc)` index, and RLS (linked child insert own rows, linked parent select, no client update/delete). Manual cleanup until M10: `delete from public.location_points where recorded_at < now() - interval '7 days';`.
+- Domain and data: `LocationPolicy` (200 m accuracy filter, haversine distance, 2 min + 50 m or 10 min history rule, 15 min online stale threshold, 300-point thinning), `LocationPoint`, `LocationRepository` / `SupabaseLocationRepository`, and `DeviceStatus` / `DashboardRepository` extended with `lat`, `lng`, `accuracy`, `loc_at`.
+- Child background service: added `FOREGROUND_SERVICE_LOCATION` and `specialUse|location` FGS types in `AndroidManifest.xml`, notification text updated to `"Your parent can see your app usage and location."`, `LocationTracker` (balanced accuracy, 25 m distance filter, 15 s minimum interval), `UploadQueue` bounded location queue (500 points max, preserving saved `loc_at` on null-GPS heartbeats), wired into `ServiceLoop` and `BackgroundServiceController`.
+- Parent UI and child status: `MapView` (OpenStreetMap `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, `com.safescreen.safescreen` user-agent, `"OpenStreetMap contributors"` attribution, test seam), `MapCard` (amber pin, `primaryTint` accuracy circle, recenter/zoom), `LocationScreen` (waiting, live, stale, offline, error states, child switcher), `LocationHistoryScreen` (1h/6h/24h chips, `primary` polyline + start/end markers, tap-to-center list), `HomeLocationCard` on Parent Home, `MonitoringStatusCard` location sharing on/off + Turn on button on Child Home, and extra widget files `map_view.dart`, `home_location_card.dart`, `location_widgets.dart`.
+- Tests: `location_policy_test.dart`, `location_repository_test.dart`, `location_widgets_test.dart` (320 and 411 dp @ 1.3 scale).
+
+Android 14/15 foreground service & battery notes:
+- Android 14/15 requires `FOREGROUND_SERVICE_LOCATION` in the manifest and at least `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` granted at runtime before starting a `location` foreground service (`SecurityException` otherwise), so `BackgroundServiceController` requests `AndroidForegroundType.location` only when location permission is granted and reconfigures/restarts once granted.
+- Starting a `location` foreground service from `BOOT_COMPLETED` is restricted on Android 14/15 unless `ACCESS_BACKGROUND_LOCATION` ("Allow all the time") is granted (and OEM Autostart / Android 15 boot rules can still restrict direct boot starts until the child opens the app).
+- Battery risk: keeping a balanced `FusedLocationProvider` stream (25 m / 15 s) plus a 30 s network heartbeat increases wakeups and battery drain while moving; mitigated via `LocationAccuracy.medium`, 25 m filter, and throttled history inserts (2–10 min).
+
+How to test on a device:
+1. Apply `supabase/migrations/0004_location_points.sql` in Supabase SQL Editor.
+2. Run `flutter run --dart-define-from-file=env.json` on parent and child phones and grant "Allow all the time" location on the child.
+
+Known issues:
+- Not tested on physical Android hardware, live OpenStreetMap tiles, device geocoder, or live Supabase yet.

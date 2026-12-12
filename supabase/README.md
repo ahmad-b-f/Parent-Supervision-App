@@ -11,6 +11,7 @@ You can apply migrations using either the Supabase Dashboard or the Supabase CLI
    - `supabase/migrations/0001_profiles_and_roles.sql`
    - `supabase/migrations/0002_pairing_and_links.sql`
    - `supabase/migrations/0003_devices_apps_usage.sql`
+   - `supabase/migrations/0004_location_points.sql`
 4. Click **Run** to execute each migration.
 
 ### Option 2: Supabase CLI
@@ -27,6 +28,14 @@ supabase db push
   - `claim_pairing_code(p_code)`: Child-only transactional RPC that locks the code row, checks 5-attempt/15-minute rate limiting, validates code state, creates the `links` row, marks the code used, and returns `(ok, error_code, parent_id, parent_name)`.
   - `is_parent_of(child)`: `security definer` helper used by RLS policies to check whether `auth.uid()` is linked as parent of `child`.
 - **0003_devices_apps_usage.sql**: Creates `public.child_devices`, `public.installed_apps`, `public.usage_daily`, and `public.screen_stats_daily` with check constraints, `(child_id, day)` indexes, strict linked-child-write / linked-parent-read RLS, and Realtime on `child_devices`.
+- **0004_location_points.sql**: Creates `public.location_points` with coordinate and accuracy checks, `(child_id, recorded_at desc)` index, and RLS (linked child insert own rows, linked parent select, no client update/delete).
+
+## Manual Retention Cleanup (until M10)
+
+Scheduled retention cleanup runs starting in M10. Until then, you can prune location history older than 7 days manually in the Supabase SQL Editor:
+```sql
+delete from public.location_points where recorded_at < now() - interval '7 days';
+```
 
 ## Configuration & Keys
 
@@ -36,8 +45,7 @@ supabase db push
    ```json
    {
      "SUPABASE_URL": "https://your-project-id.supabase.co",
-     "SUPABASE_ANON_KEY": "your-anon-key",
-     "GOOGLE_MAPS_API_KEY": ""
+     "SUPABASE_ANON_KEY": "your-anon-key"
    }
    ```
 4. **Security Notice**: Never use or paste the `service_role` key in the client app or commit it to git. The service role key bypasses Row Level Security and must only be stored in secure backend environments (such as Supabase Edge Function secrets).

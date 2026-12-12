@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/date_utils.dart';
+import '../../location/data/location_repository.dart';
+import '../../location/service/location_tracker.dart';
 import '../data/device_status_repository.dart';
 import '../data/installed_apps_repository.dart';
 import '../data/upload_queue.dart';
@@ -23,15 +25,24 @@ class ServiceLoop {
     required NativeApi nativeApi,
     required SharedPreferences prefs,
     SupabaseClient? supabase,
+    LocationTracker? locationTracker,
   }) : _native = nativeApi,
        _prefs = prefs,
        _client = supabase,
-       _queue = UploadQueue(PrefsKeyValueStore(prefs));
+       _queue = UploadQueue(PrefsKeyValueStore(prefs)) {
+    _locationTracker =
+        locationTracker ??
+        LocationTracker(
+          prefs: prefs,
+          onHistoryPoint: _queue.enqueueLocationPoint,
+        );
+  }
 
   final NativeApi _native;
   final SharedPreferences _prefs;
   final SupabaseClient? _client;
   final UploadQueue _queue;
+  late final LocationTracker _locationTracker;
 
   Timer? _fastTimer;
   Timer? _syncTimer;
@@ -59,6 +70,7 @@ class ServiceLoop {
     _fastTimer = null;
     _syncTimer?.cancel();
     _syncTimer = null;
+    unawaited(_locationTracker.stop());
   }
 
   Future<void> _runFastTick() async {
@@ -135,6 +147,8 @@ class ServiceLoop {
 
       final battery = await _native.getBatteryLevel();
       final deviceInfo = await _native.getDeviceInfo();
+      await _locationTracker.ensureRunningIfAllowed(childId);
+      final latestLoc = _locationTracker.latestValidPosition;
 
       final statusPayload = DeviceStatusPayload(
         childId: childId,
@@ -145,6 +159,10 @@ class ServiceLoop {
         currentPackage: currentPkg,
         currentAppName: currentAppName,
         currentAppSinceIso: _lastFgSince?.toUtc().toIso8601String(),
+        lat: latestLoc?.lat,
+        lng: latestLoc?.lng,
+        accuracy: latestLoc?.accuracy,
+        locAtIso: latestLoc?.recordedAt.toUtc().toIso8601String(),
       );
 
       final snapshot = DailySnapshotPayload(
@@ -194,11 +212,13 @@ class ServiceLoop {
 
     final usageRepo = UsageRepository(client);
     final statusRepo = DeviceStatusRepository(client);
+    final locationRepo = SupabaseLocationRepository(client);
 
     try {
       await _queue.flush(
         uploadDaily: (d) => usageRepo.upsertSnapshot(d),
         uploadStatus: (s) => statusRepo.upsertStatus(s),
+        uploadLocationPoints: (pts) => locationRepo.insertPoints(pts),
       );
 
       final changed = SyncPolicy.diffChangedUsage(

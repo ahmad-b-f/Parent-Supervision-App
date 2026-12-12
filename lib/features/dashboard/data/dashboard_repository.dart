@@ -69,7 +69,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
 
   static const _deviceColumns =
       'child_id, device_name, android_version, battery, last_seen, '
-      'current_package, current_app_name, current_app_since';
+      'current_package, current_app_name, current_app_since, '
+      'lat, lng, accuracy, loc_at';
 
   @override
   Future<DeviceStatus?> getDeviceStatus(String childId) async {

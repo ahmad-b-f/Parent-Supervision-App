@@ -242,6 +242,12 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
                           running: _serviceRunning,
                           lastSyncAt: _lastSyncAt,
                           onStart: _startMonitoring,
+                          locationSharingOn:
+                              perm.isLocationGranted ||
+                              perm.isLocationWhenInUseGranted,
+                          onTurnOnLocation: () => context.push(
+                            Routes.childSetupStepPath(SetupStep.location.name),
+                          ),
                         ),
                         const SizedBox(height: AppSpace.cardGap),
                         if (_loadingLocal)

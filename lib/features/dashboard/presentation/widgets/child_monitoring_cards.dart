@@ -63,17 +63,22 @@ class MonitoringStatusCard extends StatelessWidget {
     required this.running,
     required this.lastSyncAt,
     required this.onStart,
+    this.locationSharingOn = false,
+    this.onTurnOnLocation,
   });
 
   final bool running;
   final DateTime? lastSyncAt;
   final VoidCallback onStart;
+  final bool locationSharingOn;
+  final VoidCallback? onTurnOnLocation;
 
   @override
   Widget build(BuildContext context) {
     final syncText = lastSyncAt != null
         ? updatedAgo(lastSyncAt!)
         : Strings.monitoringNeverSynced;
+    final turnOn = onTurnOnLocation;
 
     return AppCard(
       child: Column(
@@ -95,8 +100,33 @@ class MonitoringStatusCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s8),
           Text(syncText, style: AppText.caption),
+          const SizedBox(height: AppSpace.s8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  locationSharingOn
+                      ? Strings.locationSharingOn
+                      : Strings.locationSharingOff,
+                  style: AppText.captionBold.copyWith(
+                    color: locationSharingOn
+                        ? AppColors.primaryDark
+                        : AppColors.muted,
+                  ),
+                ),
+              ),
+              if (!locationSharingOn && turnOn != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: AppSize.touch),
+                  child: TextButton(
+                    onPressed: turnOn,
+                    child: const Text(Strings.locationTurnOn),
+                  ),
+                ),
+            ],
+          ),
           if (!running) ...[
-            const SizedBox(height: AppSpace.s14),
+            const SizedBox(height: AppSpace.s12),
             PrimaryButton(label: Strings.monitoringStart, onPressed: onStart),
           ],
         ],

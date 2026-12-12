@@ -12,6 +12,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../../location/presentation/widgets/home_location_card.dart';
 import '../../../pairing/data/models/link.dart';
 import '../../../pairing/presentation/providers/pairing_providers.dart';
 import '../../data/models/daily_total.dart';
@@ -285,6 +286,12 @@ class _ChildDashboardView extends ConsumerWidget {
       if (status != null) ...[
         const SizedBox(height: AppSpace.cardGap),
         CurrentAppCard(status: status, isOnline: online, now: now),
+        const SizedBox(height: AppSpace.cardGap),
+        HomeLocationCard(
+          status: status,
+          now: now,
+          onTap: () => context.go(Routes.parentLocation),
+        ),
       ],
       const SizedBox(height: AppSpace.cardGap),
       TopAppsList(
