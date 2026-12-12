@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/apps_limits/presentation/screens/apps_screen.dart';
+import '../../features/apps_limits/presentation/screens/limit_editor_screen.dart';
 import '../../features/auth/data/models/profile.dart';
 import '../../features/auth/domain/user_role.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
@@ -174,6 +176,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ParentPairingScreen(),
       ),
       GoRoute(
+        path: Routes.parentAppLimit,
+        builder: (context, state) =>
+            LimitEditorScreen(args: state.extra! as LimitEditorArgs),
+      ),
+      GoRoute(
         path: Routes.parentLocationHistory,
         builder: (context, state) => const LocationHistoryScreen(),
       ),
@@ -224,8 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.parentApps,
-                builder: (context, state) =>
-                    _placeholderTab(Icons.apps_outlined, Strings.navApps),
+                builder: (context, state) => const AppsScreen(),
               ),
             ],
           ),

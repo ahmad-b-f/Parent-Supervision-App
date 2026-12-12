@@ -107,4 +107,11 @@ class AppText {
     height: 1.2,
     color: AppColors.ink,
   );
+  static const stepperValue = TextStyle(
+    fontFamily: _sora,
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    color: AppColors.ink,
+  );
 }

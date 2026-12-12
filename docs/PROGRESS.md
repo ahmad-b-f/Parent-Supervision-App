@@ -8,7 +8,7 @@
 | M3 | Child permissions onboarding and background collection | needs device test |
 | M4 | Parent dashboard | needs device test |
 | M5 | Live location and map | needs device test |
-| M6 | Installed apps list and time limits | not started |
+| M6 | Installed apps list and time limits | needs device test |
 | M7 | Lock enforcement and lock screen | not started |
 | M8 | Chat | not started |
 | M9 | Push notifications and alerts | not started |
@@ -162,3 +162,25 @@ How to test on a device:
 
 Known issues:
 - Not tested on physical Android hardware, live OpenStreetMap tiles, device geocoder, or live Supabase yet.
+
+## M6
+
+Built:
+- Native plugin & manifest: added `getDefaultDialer` / `getSystemPackages` (`self`, `launcher`, `dialer`) to `AppsReader.kt`, `SafescreenNativePlugin.kt`, `NativeApi`, `NativeSystemPackages`, and `<intent><action android:name="android.intent.action.DIAL" /></intent>` in `AndroidManifest.xml`.
+- Migration `supabase/migrations/0005_app_limits.sql`: `public.app_limits` (`daily_minutes` 0..1440, non-empty `days` 1..7, SafeScreen excluded), `updated_at` trigger, RLS (linked parent select/insert/update/delete, linked child select only), and `supabase_realtime` publication. Updated `supabase/README.md`.
+- Moved forward from M7 to M6: `lib/features/lock/domain/exempt_apps.dart`, `lib/features/lock/data/limits_cache.dart`, and added `lib/features/lock/service/limits_sync.dart` (startup fetch, Realtime listener on `app_limits`, 2-minute fallback refresh in `ServiceLoop` without blocking or crashing offline).
+- Domain, data, and UI (`lib/features/apps_limits/`): `LimitRules` (pure weekday/cap/lock/usageLevel checks), `InstalledApp`, `AppLimit`, `AppsRepository` / `SupabaseAppsRepository`, `LimitsRepository` / `SupabaseLimitsRepository`, `apps_providers.dart`, `LimitRowCard` & `LimitEditorHeaderCard`, `TimeStepper` (15m..12h + presets + Block all day), `AppsScreen` (search, All/With limits chips, Show system apps toggle, sort used-first), `LimitEditorScreen` (stepper, DayCircles min-1 check, dark info banner, unsaved-changes guard, remove confirmation), and `ChildLimitsSection` added to `ChildHomeScreen`.
+- Added tokens `AppText.stepperValue` (`26` Sora Bold) and `AppSize.stepperBtn` (`48`), route `/parent/apps/limit`, and M6 strings.
+- Tests: `limit_rules_test.dart`, `limits_cache_and_repo_test.dart`, and `apps_limits_widgets_test.dart` (tested at 320 and 411 dp @ 1.3 scale).
+
+Notes:
+- Exempt apps (SafeScreen, SystemUI, Android Settings, emergency/SafetyHub, Phone/Telecom/InCallUI/dialers, and launchers via `ExemptApps.fixedExemptPackages` + native `getSystemPackages`) are excluded from app limits so the child can always use calls, emergency functions, system settings, and SafeScreen.
+- `shared_preferences` keeps separate in-memory caches per Dart isolate; `LimitsCache.reloadAndRead()` calls `await prefs.reload()` before reading cache written by `LimitsSync` in the background service isolate.
+- Nothing is enforced/blocked yet on the child phone; lock overlay and enforcement are M7.
+
+How to test on a device:
+1. Run `supabase/migrations/0005_app_limits.sql` in Supabase SQL Editor.
+2. Open the Apps tab on the parent phone, set a limit or Block all day, and observe `Your limits` on the child phone home screen.
+
+Known issues:
+- Not tested on physical Android phones or against a live Supabase project yet.

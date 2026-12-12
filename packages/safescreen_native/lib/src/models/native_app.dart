@@ -17,3 +17,19 @@ class NativeApp {
     );
   }
 }
+
+class NativeSystemPackages {
+  const NativeSystemPackages({this.selfPackage, this.launcher, this.dialer});
+
+  final String? selfPackage;
+  final String? launcher;
+  final String? dialer;
+
+  factory NativeSystemPackages.fromMap(Map<dynamic, dynamic> map) {
+    return NativeSystemPackages(
+      selfPackage: map['self'] as String?,
+      launcher: map['launcher'] as String?,
+      dialer: map['dialer'] as String?,
+    );
+  }
+}

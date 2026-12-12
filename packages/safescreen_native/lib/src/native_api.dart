@@ -21,6 +21,14 @@ class NativeApi {
   Future<String?> getDefaultLauncher() =>
       _channel.invokeMethod<String>('getDefaultLauncher');
 
+  Future<NativeSystemPackages> getSystemPackages() async {
+    final map = await _channel.invokeMapMethod<dynamic, dynamic>(
+      'getSystemPackages',
+    );
+    if (map == null) return const NativeSystemPackages();
+    return NativeSystemPackages.fromMap(map);
+  }
+
   Future<List<NativeUsageEvent>> getUsageEvents({
     required int startMs,
     required int endMs,

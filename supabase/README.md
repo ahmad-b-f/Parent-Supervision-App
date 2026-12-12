@@ -12,6 +12,7 @@ You can apply migrations using either the Supabase Dashboard or the Supabase CLI
    - `supabase/migrations/0002_pairing_and_links.sql`
    - `supabase/migrations/0003_devices_apps_usage.sql`
    - `supabase/migrations/0004_location_points.sql`
+   - `supabase/migrations/0005_app_limits.sql`
 4. Click **Run** to execute each migration.
 
 ### Option 2: Supabase CLI
@@ -29,6 +30,7 @@ supabase db push
   - `is_parent_of(child)`: `security definer` helper used by RLS policies to check whether `auth.uid()` is linked as parent of `child`.
 - **0003_devices_apps_usage.sql**: Creates `public.child_devices`, `public.installed_apps`, `public.usage_daily`, and `public.screen_stats_daily` with check constraints, `(child_id, day)` indexes, strict linked-child-write / linked-parent-read RLS, and Realtime on `child_devices`.
 - **0004_location_points.sql**: Creates `public.location_points` with coordinate and accuracy checks, `(child_id, recorded_at desc)` index, and RLS (linked child insert own rows, linked parent select, no client update/delete).
+- **0005_app_limits.sql**: Creates `public.app_limits` (`daily_minutes` 0..1440, non-empty `days` 1..7, SafeScreen excluded), `updated_at` trigger, RLS (linked parent read/write/delete, linked child select only), and Realtime on `app_limits`.
 
 ## Manual Retention Cleanup (until M10)
 

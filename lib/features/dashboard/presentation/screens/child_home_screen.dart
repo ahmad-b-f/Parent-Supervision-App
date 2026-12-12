@@ -11,7 +11,12 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/content_width.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_skeleton.dart';
+import '../../../apps_limits/data/models/app_limit.dart';
+import '../../../apps_limits/presentation/providers/apps_providers.dart';
+import '../../../apps_limits/presentation/widgets/child_limits_section.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../lock/data/limits_cache.dart';
+import '../../../monitoring/data/upload_queue.dart';
 import '../../../monitoring/domain/sync_policy.dart';
 import '../../../monitoring/domain/usage_calc.dart';
 import '../../../monitoring/service/background_service.dart';
@@ -40,6 +45,8 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
   DateTime? _lastSyncAt;
   int _totalSeconds = 0;
   List<UsageItem> _topApps = const [];
+  Map<String, int> _usedByPkg = const {};
+  Map<String, String> _appNamesByPkg = const {};
 
   @override
   void initState() {
@@ -80,6 +87,8 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
 
       var totalSecs = 0;
       var top = <UsageItem>[];
+      var usedMap = <String, int>{};
+      var namesMap = <String, String>{};
 
       if (perm.usageAccess) {
         final native = ref.read(nativeApiProvider);
@@ -89,7 +98,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
         } catch (_) {}
         final excluded = SyncPolicy.excludedPackages(launcherPackage: launcher);
         final installed = await native.getInstalledApps();
-        final nameMap = {for (final a in installed) a.package: a.appName};
+        namesMap = {for (final a in installed) a.package: a.appName};
 
         final now = ref.read(clockProvider)();
         final dayStart = startOfDay(now);
@@ -104,6 +113,10 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
           excludedPackages: excluded,
         );
         totalSecs = usage.totalSeconds;
+        usedMap = {
+          for (final entry in usage.apps.entries)
+            entry.key: entry.value.seconds,
+        };
 
         final sorted = usage.apps.entries.toList()
           ..sort((a, b) => b.value.seconds.compareTo(a.value.seconds));
@@ -113,7 +126,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
             .map(
               (e) => UsageItem(
                 package: e.key,
-                appName: nameMap[e.key] ?? readablePackageName(e.key),
+                appName: namesMap[e.key] ?? readablePackageName(e.key),
                 seconds: e.value.seconds,
                 opens: e.value.opens,
               ),
@@ -123,6 +136,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
 
       if (childId != null) {
         ref.invalidate(weekTotalsProvider(childId));
+        ref.invalidate(childCachedLimitsProvider(childId));
       }
 
       if (!mounted) return;
@@ -131,6 +145,8 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
         _lastSyncAt = lastSync;
         _totalSeconds = totalSecs;
         _topApps = top;
+        _usedByPkg = usedMap;
+        _appNamesByPkg = namesMap;
         _loadingLocal = false;
       });
     } catch (_) {
@@ -169,6 +185,31 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
     final weekAsync = childId != null
         ? ref.watch(weekTotalsProvider(childId))
         : null;
+    final limitsAsync = childId != null
+        ? ref.watch(appLimitsProvider(childId))
+        : null;
+    final cachedLimitsAsync = childId != null
+        ? ref.watch(childCachedLimitsProvider(childId))
+        : null;
+    if (childId != null) {
+      ref.listen<AsyncValue<List<AppLimit>>>(appLimitsProvider(childId), (
+        _,
+        next,
+      ) {
+        if (next.hasValue && !next.hasError) {
+          SharedPreferences.getInstance().then(
+            (p) =>
+                LimitsCache(PrefsKeyValueStore(p)).save(childId, next.value!),
+          );
+        }
+      });
+    }
+    final List<AppLimit> effectiveLimits =
+        limitsAsync != null && !limitsAsync.hasError && limitsAsync.hasValue
+        ? limitsAsync.value!
+        : (cachedLimitsAsync != null && cachedLimitsAsync.hasValue
+              ? cachedLimitsAsync.value!
+              : const []);
     final weekTotals =
         weekAsync != null && !weekAsync.hasError && weekAsync.hasValue
         ? weekAsync.value
@@ -259,6 +300,15 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen>
                           TopAppsList(
                             rankedApps: topAppsWithShare(_topApps, limit: 5),
                           ),
+                        if (effectiveLimits.isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.cardGap),
+                          ChildLimitsSection(
+                            limits: effectiveLimits,
+                            usedSecondsByPackage: _usedByPkg,
+                            appNamesByPackage: _appNamesByPkg,
+                            now: now,
+                          ),
+                        ],
                         const SizedBox(height: AppSpace.s24),
                       ],
                     ),

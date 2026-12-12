@@ -21,6 +21,7 @@ class Routes {
   // Parent routes
   static const parentHome = '/parent/home';
   static const parentApps = '/parent/apps';
+  static const parentAppLimit = '/parent/apps/limit';
   static const parentLocation = '/parent/location';
   static const parentLocationHistory = '/parent/location/history';
   static const parentChat = '/parent/chat';

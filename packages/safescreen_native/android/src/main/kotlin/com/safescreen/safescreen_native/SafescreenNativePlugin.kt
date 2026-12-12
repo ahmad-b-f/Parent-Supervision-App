@@ -38,6 +38,9 @@ class SafescreenNativePlugin : FlutterPlugin, MethodCallHandler {
             "getDefaultLauncher" -> runSync("APPS_ERROR", result) {
                 AppsReader.getDefaultLauncher(context)
             }
+            "getSystemPackages" -> runSync("APPS_ERROR", result) {
+                AppsReader.getSystemPackages(context)
+            }
             "getUsageEvents" -> {
                 val startMs = (call.argument<Number>("startMs"))?.toLong()
                 val endMs = (call.argument<Number>("endMs"))?.toLong()

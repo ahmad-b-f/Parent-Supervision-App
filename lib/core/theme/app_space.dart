@@ -79,5 +79,6 @@ class AppSize {
   static const double mapPinSize = 36;
   static const double mapEndDot = 16;
   static const double polylineWidth = 4;
+  static const double stepperBtn = 48;
   static const Duration anim = Duration(milliseconds: 200);
 }

@@ -275,6 +275,53 @@ class Strings {
   static const locationSharingOff = 'Location sharing: off';
   static const locationTurnOn = 'Turn on';
 
+  // Apps & limits strings
+  static const appsSearchLabel = 'Search apps';
+  static const appsSearchHint = 'Search by name';
+  static const appsClearSearch = 'Clear search';
+  static const appsFilterAll = 'All';
+  static const appsFilterWithLimits = 'With limits';
+  static const appsShowSystem = 'Show system apps';
+  static const appsWaitingTitle = 'Waiting for app list';
+  static String appsWaitingBody(String name) =>
+      "Waiting for the app list from $name's phone. Make sure monitoring setup is complete.";
+  static const appsNoMatchesTitle = 'No matching apps';
+  static const appsNoMatchesBody = 'Try a different search or filter.';
+  static String appUsedAndLimit(String used, String limit) =>
+      'Used $used, limit $limit';
+  static String appUsedBlocked(String used) => 'Used $used, blocked';
+  static String appUsedNoLimit(String used) => 'Used $used, no limit';
+  static String toggleLimitFor(String app) => 'Toggle time limit for $app';
+  static const limitEditorTitle = 'App time limits';
+  static String usedTodayLabel(String used) => 'Used today: $used';
+  static const enableLimitLabel = 'Enable daily limit';
+  static const dailyLimitCaption = 'daily limit';
+  static const blockedLabel = 'Blocked';
+  static const blockAllDay = 'Block all day';
+  static const decreaseLimit = 'Decrease limit by 15 minutes';
+  static const increaseLimit = 'Increase limit by 15 minutes';
+  static const appliesOnLabel = 'Applies on';
+  static const atLeastOneDayError = 'At least one day must stay selected.';
+  static String limitInfoBanner(String app, String child) =>
+      "When the limit is reached, $app locks on $child's phone and shows a Time's up screen.";
+  static const saveLimitButton = 'Save limit';
+  static const removeLimitButton = 'Remove limit';
+  static const removeLimitTitle = 'Remove limit?';
+  static String removeLimitBody(String app) =>
+      'This will remove the daily time limit for $app.';
+  static const discardChangesTitle = 'Discard changes?';
+  static const discardChangesBody = 'You have unsaved changes to this limit.';
+  static const discardAction = 'Discard';
+  static const keepEditingAction = 'Keep editing';
+  static const cancelAction = 'Cancel';
+  static const removeAction = 'Remove';
+  static const exemptAppLimitError = 'This system app cannot be limited.';
+  static const invalidLimitError = 'Choose at least one day and a valid limit.';
+  static const yourLimitsTitle = 'Your limits';
+  static String limitUsageOf(String used, String limit) => '$used of $limit';
+  static const blockedToday = 'Blocked today';
+  static const notActiveToday = 'Not active today';
+
   // Dev strings
   static const devPreviewButton = 'Theme preview';
   static const devTitle = 'Theme preview';

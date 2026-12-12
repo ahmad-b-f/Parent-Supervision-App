@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../location/data/location_repository.dart';
 import '../../location/service/location_tracker.dart';
+import '../../lock/service/limits_sync.dart';
 import '../data/device_status_repository.dart';
 import '../data/installed_apps_repository.dart';
 import '../data/upload_queue.dart';
@@ -26,6 +27,7 @@ class ServiceLoop {
     required SharedPreferences prefs,
     SupabaseClient? supabase,
     LocationTracker? locationTracker,
+    LimitsSync? limitsSync,
   }) : _native = nativeApi,
        _prefs = prefs,
        _client = supabase,
@@ -36,6 +38,7 @@ class ServiceLoop {
           prefs: prefs,
           onHistoryPoint: _queue.enqueueLocationPoint,
         );
+    _limitsSync = limitsSync ?? LimitsSync(prefs: prefs, client: supabase);
   }
 
   final NativeApi _native;
@@ -43,6 +46,7 @@ class ServiceLoop {
   final SupabaseClient? _client;
   final UploadQueue _queue;
   late final LocationTracker _locationTracker;
+  late final LimitsSync _limitsSync;
 
   Timer? _fastTimer;
   Timer? _syncTimer;
@@ -71,6 +75,7 @@ class ServiceLoop {
     _syncTimer?.cancel();
     _syncTimer = null;
     unawaited(_locationTracker.stop());
+    unawaited(_limitsSync.stop());
   }
 
   Future<void> _runFastTick() async {
@@ -104,8 +109,13 @@ class ServiceLoop {
 
       String? launcherPkg;
       try {
-        launcherPkg = await _native.getDefaultLauncher();
-      } catch (_) {}
+        final sysPkgs = await _native.getSystemPackages();
+        launcherPkg = sysPkgs.launcher ?? await _native.getDefaultLauncher();
+      } catch (_) {
+        try {
+          launcherPkg = await _native.getDefaultLauncher();
+        } catch (_) {}
+      }
 
       final excluded = SyncPolicy.excludedPackages(
         launcherPackage: launcherPkg,
@@ -148,6 +158,7 @@ class ServiceLoop {
       final battery = await _native.getBatteryLevel();
       final deviceInfo = await _native.getDeviceInfo();
       await _locationTracker.ensureRunningIfAllowed(childId);
+      await _limitsSync.ensureStarted(childId);
       final latestLoc = _locationTracker.latestValidPosition;
 
       final statusPayload = DeviceStatusPayload(

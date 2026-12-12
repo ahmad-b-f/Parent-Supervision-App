@@ -206,14 +206,17 @@ lib/
     │       │   └── limit_editor_screen.dart
     │       └── widgets/
     │           ├── limit_card.dart
-    │           └── time_stepper.dart
+    │           ├── time_stepper.dart
+    │           └── child_limits_section.dart  [M6] child home limits list
     │
-    ├── lock/                                  [M7] child side enforcement
-    │   ├── data/limits_cache.dart             local copy of limits
+    ├── lock/                                  [M6/M7] cache, sync & enforcement
+    │   ├── data/limits_cache.dart             [M6] local copy of limits
     │   ├── domain/
-    │   │   ├── lock_decision.dart
-    │   │   └── exempt_apps.dart               SafeScreen, dialer, emergency, launcher
-    │   └── service/enforcement_loop.dart      the lock screen itself is native (section 3)
+    │   │   ├── lock_decision.dart             [M7]
+    │   │   └── exempt_apps.dart               [M6] SafeScreen, dialer, emergency, launcher, settings
+    │   └── service/
+    │       ├── limits_sync.dart               [M6] background Realtime + 2m poll into cache
+    │       └── enforcement_loop.dart          [M7] the lock screen itself is native (section 3)
     │
     ├── chat/                                  [M8]
     │   ├── data/
@@ -362,7 +365,9 @@ test/
 │   ├── location/
 │   │   ├── location_policy_test.dart          [M5]
 │   │   └── location_repository_test.dart      [M5]
-│   ├── apps_limits/limit_rules_test.dart      [M6]
+│   ├── apps_limits/
+│   │   ├── limit_rules_test.dart              [M6]
+│   │   └── limits_cache_and_repo_test.dart    [M6]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
     ├── shared_widgets_test.dart               [M0] tokens, font scale 1.3
@@ -370,7 +375,8 @@ test/
     ├── child_enter_code_test.dart             [M2]
     ├── permission_wizard_test.dart            [M3]
     ├── dashboard_widgets_test.dart            [M4]
-    └── location_widgets_test.dart             [M5]
+    ├── location_widgets_test.dart             [M5]
+    └── apps_limits_widgets_test.dart          [M6]
 ```
 
 ## 7. `docs/`
