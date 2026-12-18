@@ -174,7 +174,7 @@ class Strings {
 
   static const overlayTitle = 'Display over other apps';
   static const overlayBody =
-      'This lets SafeScreen show a lock screen if a daily app time limit runs out. You can turn this on later if you prefer.';
+      'SafeScreen needs Display over other apps to show the lock screen on top of another app when its daily time limit runs out.';
   static const overlayButton = 'Allow display over apps';
 
   static const locationTitle = 'Allow location access';
@@ -321,6 +321,21 @@ class Strings {
   static String limitUsageOf(String used, String limit) => '$used of $limit';
   static const blockedToday = 'Blocked today';
   static const notActiveToday = 'Not active today';
+
+  // Lock screen & enforcement strings
+  static const lockTitle = "Time's up!";
+  static String lockMessageTimeUp(String app) =>
+      'You have used your daily time for $app.';
+  static String lockMessageBlocked(String app) => '$app is blocked today.';
+  static const lockOkButton = 'OK';
+  static const lockAskMoreTime = 'Ask for more time';
+  static const timesUpShort = "Time's up";
+  static const overlayMissingChannelName = 'SafeScreen Alerts';
+  static const overlayMissingChannelDesc =
+      'Important reminders when a required permission is missing.';
+  static const overlayMissingNotifTitle = 'Permission needed';
+  static const overlayMissingNotifBody =
+      'Overlay permission is needed so limits can work';
 
   // Dev strings
   static const devPreviewButton = 'Theme preview';

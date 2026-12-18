@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safescreen/features/lock/data/lock_event_repository.dart';
 import 'package:safescreen/features/monitoring/data/upload_queue.dart';
 
 class InMemoryKeyValueStore implements KeyValueStore {
@@ -152,6 +153,98 @@ void main() {
       expect(order, ['daily:2026-12-01', 'daily:2026-12-02', 'status']);
       expect(queue.getPendingDaily(), isEmpty);
       expect(queue.getPendingStatus(), isNull);
+    },
+  );
+
+  test(
+    'caps queued events at 50, dedupes by key, and flushes in order',
+    () async {
+      for (var i = 0; i < 60; i++) {
+        await queue.enqueueEvent(
+          LockEventPayload(
+            childId: 'c1',
+            package: 'com.app.$i',
+            appName: 'App $i',
+            minutes: 15,
+            usedSeconds: 900,
+            dedupeKey: 'limit:com.app.$i:2026-12-02',
+            createdAtIso: '2026-12-02T10:00:00Z',
+          ),
+        );
+      }
+      // Duplicate ignored
+      await queue.enqueueEvent(
+        const LockEventPayload(
+          childId: 'c1',
+          package: 'com.app.59',
+          appName: 'App 59',
+          minutes: 15,
+          usedSeconds: 900,
+          dedupeKey: 'limit:com.app.59:2026-12-02',
+          createdAtIso: '2026-12-02T10:00:00Z',
+        ),
+      );
+
+      final pending = queue.getPendingEvents();
+      expect(pending.length, UploadQueue.maxEvents);
+      expect(pending.first.package, 'com.app.10');
+      expect(pending.last.package, 'com.app.59');
+
+      final uploaded = <String>[];
+      await queue.flush(
+        uploadDaily: (_) async {},
+        uploadStatus: (_) async {},
+        uploadEvents: (evs) async => uploaded.addAll(evs.map((e) => e.package)),
+      );
+      expect(uploaded.length, 50);
+      expect(uploaded.first, 'com.app.10');
+      expect(queue.getPendingEvents(), isEmpty);
+    },
+  );
+
+  test(
+    'caps queued events at 50, dedupes by key, and flushes in order',
+    () async {
+      for (var i = 0; i < 60; i++) {
+        await queue.enqueueEvent(
+          LockEventPayload(
+            childId: 'c1',
+            package: 'com.app.$i',
+            appName: 'App $i',
+            minutes: 15,
+            usedSeconds: 900,
+            dedupeKey: 'limit:com.app.$i:2026-12-02',
+            createdAtIso: '2026-12-02T10:00:00Z',
+          ),
+        );
+      }
+      // Duplicate ignored
+      await queue.enqueueEvent(
+        const LockEventPayload(
+          childId: 'c1',
+          package: 'com.app.59',
+          appName: 'App 59',
+          minutes: 15,
+          usedSeconds: 900,
+          dedupeKey: 'limit:com.app.59:2026-12-02',
+          createdAtIso: '2026-12-02T10:00:00Z',
+        ),
+      );
+
+      final pending = queue.getPendingEvents();
+      expect(pending.length, UploadQueue.maxEvents);
+      expect(pending.first.package, 'com.app.10');
+      expect(pending.last.package, 'com.app.59');
+
+      final uploaded = <String>[];
+      await queue.flush(
+        uploadDaily: (_) async {},
+        uploadStatus: (_) async {},
+        uploadEvents: (evs) async => uploaded.addAll(evs.map((e) => e.package)),
+      );
+      expect(uploaded.length, 50);
+      expect(uploaded.first, 'com.app.10');
+      expect(queue.getPendingEvents(), isEmpty);
     },
   );
 }

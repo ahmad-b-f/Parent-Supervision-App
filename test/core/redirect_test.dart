@@ -55,6 +55,16 @@ void main() {
       const PermissionState.empty().copyWith(
         consentGiven: true,
         usageAccess: true,
+        overlay: PermissionGrantStatus.granted,
+        notification: PermissionGrantStatus.granted,
+        wizardCompleted: true,
+      ),
+    );
+    final revokedOverlayPerms = AsyncValue<PermissionState>.data(
+      const PermissionState.empty().copyWith(
+        consentGiven: true,
+        usageAccess: true,
+        overlay: PermissionGrantStatus.denied,
         notification: PermissionGrantStatus.granted,
         wizardCompleted: true,
       ),
@@ -329,6 +339,18 @@ void main() {
           isNull,
         );
       }
+
+      expect(
+        computeRedirect(
+          isConfigured: true,
+          session: mockSession,
+          profileAsync: AsyncValue.data(childProfile),
+          linksAsync: hasLinks,
+          permissionAsync: revokedOverlayPerms,
+          location: Routes.childHome,
+        ),
+        Routes.childSetup,
+      );
     });
   });
 }

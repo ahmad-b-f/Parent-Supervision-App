@@ -2,8 +2,10 @@ package com.safescreen.safescreen_native
 
 import android.Manifest
 import android.app.AppOpsManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -107,5 +109,60 @@ object PermissionHelper {
             }
             manager.createNotificationChannel(channel)
         }
+    }
+
+    fun hasOverlayPermission(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+    fun showAlertNotification(
+        context: Context,
+        channelId: String,
+        channelName: String,
+        channelDesc: String,
+        notificationId: Int,
+        title: String,
+        body: String,
+    ) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                channelName,
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = channelDesc
+            }
+            manager.createNotificationChannel(channel)
+        }
+
+        val iconRes = context.resources.getIdentifier(
+            "ic_stat_safescreen",
+            "drawable",
+            context.packageName,
+        ).let { if (it != 0) it else android.R.drawable.ic_dialog_alert }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP) }
+        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pending = launchIntent?.let {
+            PendingIntent.getActivity(context, notificationId, it, pendingFlags)
+        }
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        builder
+            .setSmallIcon(iconRes)
+            .setColor(0xFF0E7C7B.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+        if (pending != null) {
+            builder.setContentIntent(pending)
+        }
+
+        manager.notify(notificationId, builder.build())
     }
 }

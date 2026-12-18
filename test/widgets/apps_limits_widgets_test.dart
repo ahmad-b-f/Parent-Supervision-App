@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safescreen/core/constants/strings.dart';
 import 'package:safescreen/core/models/app_error.dart';
+import 'package:safescreen/core/theme/app_colors.dart';
 import 'package:safescreen/core/theme/app_theme.dart';
 import 'package:safescreen/core/widgets/day_circles.dart';
 import 'package:safescreen/features/apps_limits/data/limits_repository.dart';
@@ -415,6 +416,41 @@ void main() {
         expect(find.text('WhatsApp'), findsOneWidget);
         expect(find.text(Strings.notActiveToday), findsOneWidget);
         expect(find.text('HiddenDisabled'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        // Reached limit shows Time's up in danger color
+        await tester.pumpWidget(
+          wrapScreen(
+            Scaffold(
+              body: ChildLimitsSection(
+                limits: const [
+                  AppLimit(
+                    childId: 'c-1',
+                    package: 'com.google.android.youtube',
+                    dailyMinutes: 30,
+                    days: {1},
+                    enabled: true,
+                  ),
+                ],
+                usedSecondsByPackage: const {
+                  'com.google.android.youtube': 30 * 60,
+                },
+                appNamesByPackage: const {
+                  'com.google.android.youtube': 'YouTube',
+                },
+                now: fixedMonday,
+              ),
+            ),
+            width: 320,
+            overrides: const [],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final timesUpFinder = find.text(Strings.timesUpShort);
+        expect(timesUpFinder, findsOneWidget);
+        final textWidget = tester.widget<Text>(timesUpFinder);
+        expect(textWidget.style?.color, AppColors.danger);
         expect(tester.takeException(), isNull);
       },
     );

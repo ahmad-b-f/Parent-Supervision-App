@@ -80,4 +80,44 @@ class NativeApi {
     'name': name,
     'description': description,
   });
+
+  Future<bool> hasOverlayPermission() async =>
+      (await _channel.invokeMethod<bool>('hasOverlayPermission')) ?? false;
+
+  Future<bool> showLock({
+    required String package,
+    required String title,
+    required String message,
+    required String okLabel,
+    required String askLabel,
+  }) async =>
+      (await _channel.invokeMethod<bool>('showLock', {
+        'package': package,
+        'title': title,
+        'message': message,
+        'okLabel': okLabel,
+        'askLabel': askLabel,
+      })) ??
+      false;
+
+  Future<void> hideLock() => _channel.invokeMethod<void>('hideLock');
+
+  Future<bool> isLockShowing() async =>
+      (await _channel.invokeMethod<bool>('isLockShowing')) ?? false;
+
+  Future<void> showAlertNotification({
+    required String channelId,
+    required String channelName,
+    required String channelDesc,
+    required int notificationId,
+    required String title,
+    required String body,
+  }) => _channel.invokeMethod<void>('showAlertNotification', {
+    'channelId': channelId,
+    'channelName': channelName,
+    'channelDesc': channelDesc,
+    'notificationId': notificationId,
+    'title': title,
+    'body': body,
+  });
 }

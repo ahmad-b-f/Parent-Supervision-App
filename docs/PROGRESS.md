@@ -9,7 +9,7 @@
 | M4 | Parent dashboard | needs device test |
 | M5 | Live location and map | needs device test |
 | M6 | Installed apps list and time limits | needs device test |
-| M7 | Lock enforcement and lock screen | not started |
+| M7 | Lock enforcement and lock screen | needs device test |
 | M8 | Chat | not started |
 | M9 | Push notifications and alerts | not started |
 | M10 | Settings, tamper alerts, polish, final testing | not started |
@@ -184,3 +184,27 @@ How to test on a device:
 
 Known issues:
 - Not tested on physical Android phones or against a live Supabase project yet.
+
+## M7
+
+Built:
+- Migration `supabase/migrations/0006_events.sql`: idempotent `public.events` (`limit_reached`, `app_installed`, `permission_revoked`, `offline`, `<2000`-byte `payload` check, `unique(child_id, dedupe_key)`, index on `(child_id, created_at desc)`), linked-child insert / linked-parent select RLS, and `supabase_realtime` publication. Updated `supabase/README.md`.
+- Required overlay permission: updated `PermissionState.requiredComplete` (`consentGiven && usageAccess && isNotificationGranted && isOverlayGranted`), removed the skip option in `OverlayScreen` / `SetupWizardScreen`, and updated permission & router tests.
+- Native lock overlay (`packages/safescreen_native`): `LockOverlay.kt`, `lock_overlay.xml`, `colors.xml`, `ic_lock.xml`, `bg_lock_icon_box.xml`, `bg_lock_ok_button.xml`, and 5 static `.ttf` fonts in `res/font/`. Exposes `showLock`, `hideLock`, `isLockShowing`, `hasOverlayPermission`, and `showAlertNotification` via `SafescreenNativePlugin.kt` & `NativeApi`. All displayed text is passed from Dart (`strings.dart`). Includes a 10-second safety watchdog, OK button -> Android home screen, and "Ask for more time" -> `safescreen://child/chat`.
+- Deep link routing: `<intent-filter>` in `AndroidManifest.xml`, `onCreate`/`onNewIntent` -> `safescreen/deep_links` channel in `MainActivity.kt`, and `SafeScreenApp` navigating to `/child/chat` (only for linked, setup-complete children).
+- Lock logic & enforcement (`lib/features/lock/` & `lib/features/monitoring/`): `LockDecision.decide`, adaptive 1s/3s `SyncPolicy.fastLoopIntervalFor`, `UsageTracker`, `LockEventRepository`, bounded 50-event queue in `UploadQueue`, `LimitsSync.onLimitsChanged`, `EnforcementLoop` wired into `ServiceLoop`, `hideLock()` on service stop, and `"Time's up"` in `AppColors.danger` inside `ChildLimitsSection`.
+- Tests: `lock_decision_test.dart`, `usage_tracker_test.dart`, `enforcement_loop_test.dart`, plus updated `sync_policy_test.dart`, `upload_queue_test.dart`, `permission_state_test.dart`, `redirect_test.dart`, `permission_wizard_test.dart`, and `apps_limits_widgets_test.dart` (tested at 320 and 411 dp @ 1.3 scale).
+
+Notes:
+- Overlay permission is now required before leaving `/child/setup`; revoking it triggers the setup gate and notifies once per day if locked while missing.
+- Safety watchdog removes the overlay automatically after 10s if `showLock` stops arriving (e.g. force-stop or service crash), and `hideLock` runs on stop/sign-out.
+- Adaptive fast loop polls every 1s when any active limit is reached or the foreground app has under 10 minutes left, otherwise 3s.
+- Honest limits: a newly limited or expired app can remain visible for up to 3s (or 1s in adaptive mode) before the overlay appears, and locking only works while the background service is running.
+
+How to test on a device:
+1. Run `supabase/migrations/0006_events.sql` in the Supabase SQL Editor.
+2. Grant overlay permission on the child phone, set "Block all day" or a 1-minute limit from the parent phone (or via SQL), open the limited app, verify the overlay, OK, "Ask for more time", live unblocking, offline queue, and 10s watchdog on force-stop.
+
+Known issues:
+- Not tested on physical Android phones or against a live Supabase project yet.
+- Midnight rollover logic is verified by unit tests only (`usage_tracker_test.dart`).

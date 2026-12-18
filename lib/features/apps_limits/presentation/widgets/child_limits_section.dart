@@ -64,6 +64,11 @@ class ChildLimitsSection extends StatelessWidget {
                     activeOrScheduled[i],
                     now,
                   ),
+                  lockedToday: LimitRules.isLocked(
+                    activeOrScheduled[i],
+                    usedSecondsByPackage[activeOrScheduled[i].package] ?? 0,
+                    now,
+                  ),
                   showDivider: i < activeOrScheduled.length - 1,
                 ),
             ],
@@ -80,6 +85,7 @@ class _ChildLimitRow extends StatelessWidget {
     required this.appName,
     required this.usedSeconds,
     required this.activeToday,
+    required this.lockedToday,
     required this.showDivider,
   });
 
@@ -87,10 +93,12 @@ class _ChildLimitRow extends StatelessWidget {
   final String appName;
   final int usedSeconds;
   final bool activeToday;
+  final bool lockedToday;
   final bool showDivider;
 
   String _trailingText() {
     if (!activeToday) return '';
+    if (lockedToday) return Strings.timesUpShort;
     if (limit.dailyMinutes <= 0) return Strings.blockedToday;
     return Strings.limitUsageOf(
       formatSeconds(usedSeconds),
@@ -146,7 +154,9 @@ class _ChildLimitRow extends StatelessWidget {
             Text(
               _trailingText(),
               maxLines: 1,
-              style: AppText.captionBold.copyWith(color: AppColors.ink),
+              style: AppText.captionBold.copyWith(
+                color: lockedToday ? AppColors.danger : AppColors.ink,
+              ),
             ),
           ],
         ],

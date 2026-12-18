@@ -9,13 +9,13 @@ class OverlayScreen extends StatelessWidget {
     required this.permanentlyDenied,
     required this.onAllow,
     required this.onOpenSettings,
-    required this.onNotNow,
+    this.onNotNow,
   });
 
   final bool permanentlyDenied;
   final VoidCallback onAllow;
   final VoidCallback onOpenSettings;
-  final VoidCallback onNotNow;
+  final VoidCallback? onNotNow;
 
   @override
   Widget build(BuildContext context) {

@@ -7,7 +7,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../location/data/location_repository.dart';
 import '../../location/service/location_tracker.dart';
+import '../../lock/data/lock_event_repository.dart';
+import '../../lock/service/enforcement_loop.dart';
 import '../../lock/service/limits_sync.dart';
+import '../../lock/service/usage_tracker.dart';
 import '../data/device_status_repository.dart';
 import '../data/installed_apps_repository.dart';
 import '../data/upload_queue.dart';
@@ -28,6 +31,7 @@ class ServiceLoop {
     SupabaseClient? supabase,
     LocationTracker? locationTracker,
     LimitsSync? limitsSync,
+    EnforcementLoop? enforcementLoop,
   }) : _native = nativeApi,
        _prefs = prefs,
        _client = supabase,
@@ -38,7 +42,25 @@ class ServiceLoop {
           prefs: prefs,
           onHistoryPoint: _queue.enqueueLocationPoint,
         );
-    _limitsSync = limitsSync ?? LimitsSync(prefs: prefs, client: supabase);
+    _limitsSync =
+        limitsSync ??
+        LimitsSync(
+          prefs: prefs,
+          client: supabase,
+          onLimitsChanged: _triggerImmediateFastCheck,
+        );
+    final tracker = UsageTracker(
+      loadEvents: (startMs, endMs) =>
+          _native.getUsageEvents(startMs: startMs, endMs: endMs),
+    );
+    _enforcement =
+        enforcementLoop ??
+        EnforcementLoop(
+          platform: NativeLockPlatform(_native),
+          store: PrefsKeyValueStore(_prefs),
+          usageTracker: tracker,
+          onLimitReachedEvent: _handleLimitEvent,
+        );
   }
 
   final NativeApi _native;
@@ -47,9 +69,12 @@ class ServiceLoop {
   final UploadQueue _queue;
   late final LocationTracker _locationTracker;
   late final LimitsSync _limitsSync;
+  late final EnforcementLoop _enforcement;
 
   Timer? _fastTimer;
   Timer? _syncTimer;
+  bool _running = false;
+  bool _fastTickBusy = false;
   bool _syncing = false;
   String? _lastDay;
   Map<String, AppUsageStat> _lastUploadedUsage = {};
@@ -58,10 +83,8 @@ class ServiceLoop {
 
   void start() {
     stop();
-    _fastTimer = Timer.periodic(
-      SyncPolicy.fastLoopInterval,
-      (_) => _runFastTick(),
-    );
+    _running = true;
+    _scheduleFastTick(Duration.zero);
     _syncTimer = Timer.periodic(
       SyncPolicy.syncLoopInterval,
       (_) => _runSyncTick(),
@@ -70,18 +93,64 @@ class ServiceLoop {
   }
 
   void stop() {
+    _running = false;
     _fastTimer?.cancel();
     _fastTimer = null;
     _syncTimer?.cancel();
     _syncTimer = null;
     unawaited(_locationTracker.stop());
     unawaited(_limitsSync.stop());
+    unawaited(_enforcement.stop());
+  }
+
+  void _triggerImmediateFastCheck() {
+    if (!_running || _fastTickBusy) return;
+    _fastTimer?.cancel();
+    _scheduleFastTick(Duration.zero);
+  }
+
+  void _scheduleFastTick(Duration delay) {
+    if (!_running) return;
+    _fastTimer?.cancel();
+    _fastTimer = Timer(delay, _runFastTick);
   }
 
   Future<void> _runFastTick() async {
+    if (!_running || _fastTickBusy) return;
+    _fastTickBusy = true;
+    var nextDelay = SyncPolicy.fastLoopInterval;
     try {
-      await _native.getForegroundApp();
-    } catch (_) {}
+      await _prefs.reload();
+      if (!(_prefs.getBool(monitoringEnabledKey) ?? false)) {
+        await _enforcement.stop();
+        return;
+      }
+      final childId =
+          _client?.auth.currentUser?.id ??
+          _prefs.getString(monitoringChildIdKey);
+      if (childId != null && childId.isNotEmpty) {
+        nextDelay = await _enforcement.runIteration(childId);
+      }
+    } catch (_) {
+    } finally {
+      _fastTickBusy = false;
+      if (_running) {
+        _scheduleFastTick(nextDelay);
+      }
+    }
+  }
+
+  Future<void> _handleLimitEvent(LockEventPayload event) async {
+    final client = _client;
+    if (client == null) {
+      await _queue.enqueueEvent(event);
+      return;
+    }
+    try {
+      await SupabaseLockEventRepository(client).insertEvents([event]);
+    } catch (_) {
+      await _queue.enqueueEvent(event);
+    }
   }
 
   Future<void> _runSyncTick() async {
@@ -108,9 +177,11 @@ class ServiceLoop {
       }
 
       String? launcherPkg;
+      String? dialerPkg;
       try {
         final sysPkgs = await _native.getSystemPackages();
         launcherPkg = sysPkgs.launcher ?? await _native.getDefaultLauncher();
+        dialerPkg = sysPkgs.dialer;
       } catch (_) {
         try {
           launcherPkg = await _native.getDefaultLauncher();
@@ -124,6 +195,11 @@ class ServiceLoop {
       final nameMap = {
         for (final app in installedApps) app.package: app.appName,
       };
+      _enforcement.updateMetadata(
+        appNames: nameMap,
+        launcherPackage: launcherPkg,
+        dialerPackage: dialerPkg,
+      );
 
       final events = await _native.getUsageEvents(
         startMs: dayStart.millisecondsSinceEpoch,
@@ -224,12 +300,14 @@ class ServiceLoop {
     final usageRepo = UsageRepository(client);
     final statusRepo = DeviceStatusRepository(client);
     final locationRepo = SupabaseLocationRepository(client);
+    final eventRepo = SupabaseLockEventRepository(client);
 
     try {
       await _queue.flush(
         uploadDaily: (d) => usageRepo.upsertSnapshot(d),
         uploadStatus: (s) => statusRepo.upsertStatus(s),
         uploadLocationPoints: (pts) => locationRepo.insertPoints(pts),
+        uploadEvents: (evs) => eventRepo.insertEvents(evs),
       );
 
       final changed = SyncPolicy.diffChangedUsage(

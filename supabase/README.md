@@ -13,6 +13,7 @@ You can apply migrations using either the Supabase Dashboard or the Supabase CLI
    - `supabase/migrations/0003_devices_apps_usage.sql`
    - `supabase/migrations/0004_location_points.sql`
    - `supabase/migrations/0005_app_limits.sql`
+   - `supabase/migrations/0006_events.sql`
 4. Click **Run** to execute each migration.
 
 ### Option 2: Supabase CLI
@@ -31,6 +32,7 @@ supabase db push
 - **0003_devices_apps_usage.sql**: Creates `public.child_devices`, `public.installed_apps`, `public.usage_daily`, and `public.screen_stats_daily` with check constraints, `(child_id, day)` indexes, strict linked-child-write / linked-parent-read RLS, and Realtime on `child_devices`.
 - **0004_location_points.sql**: Creates `public.location_points` with coordinate and accuracy checks, `(child_id, recorded_at desc)` index, and RLS (linked child insert own rows, linked parent select, no client update/delete).
 - **0005_app_limits.sql**: Creates `public.app_limits` (`daily_minutes` 0..1440, non-empty `days` 1..7, SafeScreen excluded), `updated_at` trigger, RLS (linked parent read/write/delete, linked child select only), and Realtime on `app_limits`.
+- **0006_events.sql**: Creates `public.events` (`type` check, `<2000` byte payload check, unique `(child_id, dedupe_key)`), `(child_id, created_at desc)` index, RLS (linked child insert only, linked parent select only, no update/delete), and Realtime on `events`.
 
 ## Manual Retention Cleanup (until M10)
 

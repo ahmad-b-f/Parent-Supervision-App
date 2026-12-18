@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safescreen/features/apps_limits/data/models/app_limit.dart';
 import 'package:safescreen/features/monitoring/domain/sync_policy.dart';
 import 'package:safescreen/features/monitoring/domain/usage_calc.dart';
 
@@ -64,5 +65,113 @@ void main() {
       final diff = SyncPolicy.diffChangedUsage(prev, curr);
       expect(diff.keys, unorderedEquals(['com.b', 'com.c']));
     });
+
+    test(
+      'fastLoopIntervalFor switches to 1s when reached or under 10 min left',
+      () {
+        final monday = DateTime(2026, 6, 1, 14, 0);
+        const yt = 'com.google.android.youtube';
+        const chrome = 'com.android.chrome';
+        const limits = {
+          yt: AppLimit(
+            childId: 'c-1',
+            package: yt,
+            dailyMinutes: 30,
+            days: {1},
+            enabled: true,
+          ),
+        };
+
+        // Plenty of time left -> 3s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: yt,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 600}, // 20m remaining
+            exemptPackages: const {},
+          ),
+          SyncPolicy.fastLoopInterval,
+        );
+
+        // Foreground under 10 minutes left -> 1s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: yt,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 1201}, // 599s remaining
+            exemptPackages: const {},
+          ),
+          SyncPolicy.adaptiveFastLoopInterval,
+        );
+
+        // Any active limit reached even when another app is in foreground -> 1s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: chrome,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 1800},
+            exemptPackages: const {},
+          ),
+          SyncPolicy.adaptiveFastLoopInterval,
+        );
+      },
+    );
+
+    test(
+      'fastLoopIntervalFor switches to 1s when reached or under 10 min left',
+      () {
+        final monday = DateTime(2026, 6, 1, 14, 0);
+        const yt = 'com.google.android.youtube';
+        const chrome = 'com.android.chrome';
+        const limits = {
+          yt: AppLimit(
+            childId: 'c-1',
+            package: yt,
+            dailyMinutes: 30,
+            days: {1},
+            enabled: true,
+          ),
+        };
+
+        // Plenty of time left -> 3s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: yt,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 600}, // 20m remaining
+            exemptPackages: const {},
+          ),
+          SyncPolicy.fastLoopInterval,
+        );
+
+        // Foreground under 10 minutes left -> 1s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: yt,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 1201}, // 599s remaining
+            exemptPackages: const {},
+          ),
+          SyncPolicy.adaptiveFastLoopInterval,
+        );
+
+        // Any active limit reached even when another app is in foreground -> 1s
+        expect(
+          SyncPolicy.fastLoopIntervalFor(
+            foregroundPackage: chrome,
+            nowLocal: monday,
+            limits: limits,
+            usedSecondsByPackage: const {yt: 1800},
+            exemptPackages: const {},
+          ),
+          SyncPolicy.adaptiveFastLoopInterval,
+        );
+      },
+    );
   });
 }

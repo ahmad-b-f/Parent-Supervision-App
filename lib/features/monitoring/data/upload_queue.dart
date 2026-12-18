@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../location/data/models/location_point.dart';
 import '../../location/domain/location_policy.dart';
+import '../../lock/data/lock_event_repository.dart';
 
 abstract class KeyValueStore {
   String? getString(String key);
@@ -161,9 +162,11 @@ class UploadQueue {
   static const statusKey = 'upload_queue_status_v1';
   static const dailyKey = 'upload_queue_daily_v1';
   static const locationPointsKey = 'upload_queue_location_v1';
+  static const eventsKey = 'upload_queue_events_v1';
   static const maxDays = 7;
   static const maxBytes = 256 * 1024;
   static const maxLocationPoints = LocationPolicy.maxQueuedPoints;
+  static const maxEvents = 50;
   static const _locationBatchSize = 50;
 
   final KeyValueStore _store;
@@ -208,6 +211,27 @@ class UploadQueue {
     } catch (_) {
       return const [];
     }
+  }
+
+  List<LockEventPayload> getPendingEvents() {
+    final raw = _store.getString(eventsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List;
+      return decoded
+          .whereType<Map>()
+          .map((e) => LockEventPayload.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> enqueueEvent(LockEventPayload event) async {
+    final list = List<LockEventPayload>.from(getPendingEvents());
+    if (list.any((e) => e.dedupeKey == event.dedupeKey)) return;
+    list.add(event);
+    await _saveEventList(list);
   }
 
   Future<void> enqueueStatus(DeviceStatusPayload status) async {
@@ -272,10 +296,27 @@ class UploadQueue {
   String _encodeLocations(List<LocationPoint> points) =>
       jsonEncode([for (final point in points) point.toJson()]);
 
+  Future<void> _saveEventList(List<LockEventPayload> events) async {
+    if (events.isEmpty) {
+      await _store.remove(eventsKey);
+      return;
+    }
+    if (events.length > maxEvents) {
+      events.removeRange(0, events.length - maxEvents);
+    }
+    var encoded = jsonEncode([for (final e in events) e.toJson()]);
+    while (utf8.encode(encoded).length > maxBytes && events.length > 1) {
+      events.removeAt(0);
+      encoded = jsonEncode([for (final e in events) e.toJson()]);
+    }
+    await _store.setString(eventsKey, encoded);
+  }
+
   Future<void> flush({
     required Future<void> Function(DailySnapshotPayload snapshot) uploadDaily,
     required Future<void> Function(DeviceStatusPayload status) uploadStatus,
     Future<void> Function(List<LocationPoint> points)? uploadLocationPoints,
+    Future<void> Function(List<LockEventPayload> events)? uploadEvents,
   }) async {
     final dailyMap = getPendingDaily();
     final days = dailyMap.keys.toList()..sort();
@@ -303,6 +344,14 @@ class UploadQueue {
         await uploadLocationPoints(batch);
         remaining.removeRange(0, end);
         await _saveLocationList(remaining);
+      }
+    }
+
+    if (uploadEvents != null) {
+      final events = List<LockEventPayload>.from(getPendingEvents());
+      if (events.isNotEmpty) {
+        await uploadEvents(events);
+        await _store.remove(eventsKey);
       }
     }
   }

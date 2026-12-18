@@ -61,13 +61,12 @@ class PermissionState {
       batteryExemption == PermissionGrantStatus.granted;
 
   bool get requiredComplete =>
-      consentGiven && usageAccess && isNotificationGranted;
+      consentGiven && usageAccess && isNotificationGranted && isOverlayGranted;
 
   bool get setupComplete => requiredComplete && wizardCompleted;
 
   List<SetupStep> get missingOptionalSteps {
     final missing = <SetupStep>[];
-    if (!isOverlayGranted) missing.add(SetupStep.overlay);
     if (!isLocationGranted) missing.add(SetupStep.location);
     if (!isBatteryGranted) missing.add(SetupStep.battery);
     return missing;

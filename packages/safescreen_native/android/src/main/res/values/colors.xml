@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="safescreen_primary_deep">#0C3B39</color>
+    <color name="safescreen_primary">#0E7C7B</color>
+    <color name="safescreen_primary_dark">#0A5E5D</color>
+    <color name="safescreen_accent">#F2A541</color>
+    <color name="safescreen_on_dark">#F3F1EA</color>
+    <color name="safescreen_on_dark_soft">#C5DAD5</color>
+    <color name="safescreen_surface">#FFFFFF</color>
+</resources>

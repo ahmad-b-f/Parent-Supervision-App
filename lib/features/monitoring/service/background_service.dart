@@ -125,6 +125,10 @@ class FlutterBackgroundServiceController
   @override
   Future<void> stop() async {
     try {
+      await _native.hideLock();
+    } catch (_) {}
+
+    try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(monitoringEnabledKey, false);
       await prefs.remove(monitoringChildIdKey);

@@ -187,10 +187,12 @@ void main() {
       await container.read(permissionStateProvider.notifier).refresh();
       await tester.pumpAndSettle();
 
-      // Step 3: Overlay (optional, has Not now)
+      // Step 3: Overlay (required, no Not now)
       expect(find.text(Strings.overlayTitle), findsOneWidget);
-      expect(find.text(Strings.notNow), findsOneWidget);
-      await tester.tap(find.text(Strings.notNow));
+      expect(find.text(Strings.notNow), findsNothing);
+      await tester.tap(
+        find.widgetWithText(ElevatedButton, Strings.overlayButton),
+      );
       await tester.pumpAndSettle();
 
       // Step 4: Location (optional, has Not now)

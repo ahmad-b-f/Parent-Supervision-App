@@ -12,6 +12,7 @@ class LimitsSync {
     required SharedPreferences prefs,
     SupabaseClient? client,
     LimitsRepository? repository,
+    this.onLimitsChanged,
   }) : _cache = LimitsCache(PrefsKeyValueStore(prefs)),
        _client = client,
        _repo =
@@ -23,6 +24,7 @@ class LimitsSync {
   final LimitsCache _cache;
   final SupabaseClient? _client;
   final LimitsRepository? _repo;
+  final void Function()? onLimitsChanged;
 
   Timer? _timer;
   RealtimeChannel? _channel;
@@ -72,6 +74,7 @@ class LimitsSync {
     try {
       final limits = await repo.getLimits(childId);
       await _cache.save(childId, limits);
+      onLimitsChanged?.call();
     } catch (_) {
       // Keep cached limits intact when offline or on transient errors.
     } finally {

@@ -58,6 +58,50 @@ class SafescreenNativePlugin : FlutterPlugin, MethodCallHandler {
             "hasUsageAccess" -> runSync("PERMISSION_ERROR", result) {
                 PermissionHelper.hasUsageAccess(context)
             }
+            "hasOverlayPermission" -> runSync("PERMISSION_ERROR", result) {
+                PermissionHelper.hasOverlayPermission(context)
+            }
+            "showLock" -> {
+                val pkg = call.argument<String>("package") ?: ""
+                val title = call.argument<String>("title") ?: ""
+                val message = call.argument<String>("message") ?: ""
+                val okLabel = call.argument<String>("okLabel") ?: ""
+                val askLabel = call.argument<String>("askLabel") ?: ""
+                runSync("LOCK_ERROR", result) {
+                    LockOverlay.showLock(context, pkg, title, message, okLabel, askLabel)
+                }
+            }
+            "hideLock" -> runSync("LOCK_ERROR", result) {
+                LockOverlay.hideLock(context)
+                true
+            }
+            "isLockShowing" -> runSync("LOCK_ERROR", result) {
+                LockOverlay.isLockShowing()
+            }
+            "showAlertNotification" -> {
+                val channelId = call.argument<String>("channelId") ?: ""
+                val channelName = call.argument<String>("channelName") ?: ""
+                val channelDesc = call.argument<String>("channelDesc") ?: ""
+                val notificationId = call.argument<Number>("notificationId")?.toInt() ?: 889
+                val title = call.argument<String>("title") ?: ""
+                val body = call.argument<String>("body") ?: ""
+                if (channelId.isEmpty() || channelName.isEmpty()) {
+                    result.error("INVALID_ARGS", "channelId and channelName are required", null)
+                    return
+                }
+                runSync("NOTIF_ERROR", result) {
+                    PermissionHelper.showAlertNotification(
+                        context,
+                        channelId,
+                        channelName,
+                        channelDesc,
+                        notificationId,
+                        title,
+                        body,
+                    )
+                    true
+                }
+            }
             "openUsageAccessSettings" -> runSync("PERMISSION_ERROR", result) {
                 PermissionHelper.openUsageAccessSettings(context)
                 true

@@ -60,7 +60,7 @@ The code is organised feature first under `lib/features`, with shared theme, wid
 | M4 | Parent dashboard | Done, needs device test |
 | M5 | Live location and map | Done, needs device test |
 | M6 | Installed apps list and time limits | Done, needs device test |
-| M7 | Lock enforcement and lock screen | Not started |
+| M7 | Lock enforcement and lock screen | Done, needs device test |
 | M8 | Chat | Not started |
 | M9 | Push notifications and alerts | Not started |
 | M10 | Settings, tamper alerts, polish, final testing | Not started |

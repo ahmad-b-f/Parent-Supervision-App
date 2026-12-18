@@ -78,9 +78,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen>
   SetupStep? _nextStep(PermissionState s) {
     if (!s.consentGiven) return SetupStep.consent;
     if (!s.usageAccess) return SetupStep.usageAccess;
-    if (!s.isOverlayGranted && !_skipped.contains(SetupStep.overlay)) {
-      return SetupStep.overlay;
-    }
+    if (!s.isOverlayGranted) return SetupStep.overlay;
     if (!s.isLocationGranted && !_skipped.contains(SetupStep.location)) {
       return SetupStep.location;
     }
@@ -182,7 +180,6 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen>
           await _refreshAndCheck();
         },
         onOpenSettings: () => notifier.openAppSettings(),
-        onNotNow: () => _skipStep(SetupStep.overlay),
       ),
       SetupStep.location => LocationPermissionScreen(
         whenInUseGranted: perm.isLocationWhenInUseGranted,

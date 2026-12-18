@@ -210,12 +210,15 @@ lib/
     │           └── child_limits_section.dart  [M6] child home limits list
     │
     ├── lock/                                  [M6/M7] cache, sync & enforcement
-    │   ├── data/limits_cache.dart             [M6] local copy of limits
+    │   ├── data/
+    │   │   ├── limits_cache.dart              [M6] local copy of limits
+    │   │   └── lock_event_repository.dart     [M7] writes limit_reached events
     │   ├── domain/
     │   │   ├── lock_decision.dart             [M7]
     │   │   └── exempt_apps.dart               [M6] SafeScreen, dialer, emergency, launcher, settings
     │   └── service/
     │       ├── limits_sync.dart               [M6] background Realtime + 2m poll into cache
+    │       ├── usage_tracker.dart             [M7] cached per-app daily seconds tracker
     │       └── enforcement_loop.dart          [M7] the lock screen itself is native (section 3)
     │
     ├── chat/                                  [M8]
@@ -286,8 +289,11 @@ packages/safescreen_native/
         └── res/
             ├── layout/lock_overlay.xml        [M7] built to match THEME.md section 7
             ├── values/colors.xml              [M7] same hex values as THEME.md
-            ├── drawable/ic_lock.xml           [M7]
-            └── font/                          [M7] sora_bold.ttf, manrope_semibold.ttf
+            ├── drawable/
+            │   ├── ic_lock.xml                [M7]
+            │   ├── bg_lock_icon_box.xml       [M7]
+            │   └── bg_lock_ok_button.xml      [M7]
+            └── font/                          [M7] sora_bold.ttf, sora_semibold.ttf, manrope_regular.ttf, manrope_semibold.ttf, manrope_bold.ttf
 ```
 
 The lock screen is native, so it can appear over other apps. Its colors and fonts must mirror THEME.md exactly.
@@ -368,6 +374,10 @@ test/
 │   ├── apps_limits/
 │   │   ├── limit_rules_test.dart              [M6]
 │   │   └── limits_cache_and_repo_test.dart    [M6]
+│   ├── lock/
+│   │   ├── lock_decision_test.dart            [M7]
+│   │   ├── usage_tracker_test.dart            [M7]
+│   │   └── enforcement_loop_test.dart         [M7]
 │   └── chat/chat_grouping_test.dart           [M8]
 └── widgets/
     ├── shared_widgets_test.dart               [M0] tokens, font scale 1.3
